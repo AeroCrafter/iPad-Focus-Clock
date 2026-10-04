@@ -6,19 +6,43 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
     public let mode: FocusMode
     public let background: FocusBackground
     public let quote: String?
+    public let customLivePhotoAssetIdentifier: String?
 
     public init(
         startedAt: Date,
         plannedDuration: TimeInterval,
         mode: FocusMode,
         background: FocusBackground,
-        quote: String?
+        quote: String?,
+        customLivePhotoAssetIdentifier: String? = nil
     ) {
         self.startedAt = startedAt
         self.plannedDuration = plannedDuration
         self.mode = mode
         self.background = background
         self.quote = quote
+        self.customLivePhotoAssetIdentifier = customLivePhotoAssetIdentifier
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case startedAt
+        case plannedDuration
+        case mode
+        case background
+        case quote
+        case customLivePhotoAssetIdentifier
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            startedAt: try container.decode(Date.self, forKey: .startedAt),
+            plannedDuration: try container.decode(TimeInterval.self, forKey: .plannedDuration),
+            mode: try container.decode(FocusMode.self, forKey: .mode),
+            background: try container.decode(FocusBackground.self, forKey: .background),
+            quote: try container.decodeIfPresent(String.self, forKey: .quote),
+            customLivePhotoAssetIdentifier: try container.decodeIfPresent(String.self, forKey: .customLivePhotoAssetIdentifier)
+        )
     }
 }
 

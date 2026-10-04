@@ -182,7 +182,8 @@ final class FocusClockAppModel: ObservableObject {
             plannedDuration: duration,
             mode: selectedMode,
             background: settings.background,
-            quote: quoteText.isEmpty ? nil : quoteText
+            quote: quoteText.isEmpty ? nil : quoteText,
+            customLivePhotoAssetIdentifier: settings.customLivePhotoAssetIdentifier
         ))
         now = startedAt
         page = .focus
@@ -389,6 +390,11 @@ final class FocusClockAppModel: ObservableObject {
 
     private func restoreActiveSession() {
         guard let snapshot = try? activeStore.load() else { return }
+
+        if let identifier = snapshot.customLivePhotoAssetIdentifier,
+           identifier != settings.customLivePhotoAssetIdentifier {
+            restoreLivePhoto(identifier: identifier)
+        }
 
         let restoredAt = Date()
         let elapsed = restoredAt.timeIntervalSince(snapshot.startedAt)

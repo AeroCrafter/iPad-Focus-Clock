@@ -341,13 +341,15 @@ func activeFocusStoreRoundTrips() throws {
         plannedDuration: 3_000,
         mode: .fullLock,
         background: .coast,
-        quote: "Stay present."
+        quote: "Stay present.",
+        customLivePhotoAssetIdentifier: "live-photo-asset"
     )
     let store = ActiveFocusStore(fileURL: url)
 
     try store.save(snapshot)
 
     #expect(try store.load() == snapshot)
+    #expect(try store.load()?.customLivePhotoAssetIdentifier == "live-photo-asset")
 }
 
 @Test("full lock protection requests and releases Guided Access conservatively")
