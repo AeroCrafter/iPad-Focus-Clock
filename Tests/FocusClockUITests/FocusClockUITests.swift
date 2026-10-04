@@ -202,6 +202,19 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5))
     }
 
+    func testProtectionGuideOffersSettingsLink() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["page-settings"].tap()
+        let protection = app.buttons["system-protection"]
+        XCTAssertTrue(protection.waitForExistence(timeout: 5))
+        protection.tap()
+
+        XCTAssertTrue(app.buttons["open-ipad-settings"].waitForExistence(timeout: 5))
+    }
+
     func testQuoteStudioSearchShowsApprovedMatch() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]

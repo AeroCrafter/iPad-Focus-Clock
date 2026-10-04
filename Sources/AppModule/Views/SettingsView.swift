@@ -1,5 +1,8 @@
 import SwiftUI
 import FocusClockCore
+#if os(iOS)
+import UIKit
+#endif
 
 struct SettingsView: View {
     @EnvironmentObject private var model: FocusClockAppModel
@@ -184,6 +187,7 @@ private struct SystemProtectionCard: View {
             .padding(18)
         }
         .focusGlassButton()
+        .accessibilityIdentifier("system-protection")
     }
 
     private var statusText: String {
@@ -237,6 +241,18 @@ private struct FocusProtectionGuideView: View {
                     }
                     .padding(20)
                     .focusGlassCard(radius: 22)
+
+                    Button {
+#if os(iOS)
+                        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                        UIApplication.shared.open(url)
+#endif
+                    } label: {
+                        Label(model.text.openIPadSettings, systemImage: "gearshape")
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .focusGlassButton()
+                    .accessibilityIdentifier("open-ipad-settings")
                 }
                 .padding(28)
             }
