@@ -1,6 +1,7 @@
 import SwiftUI
 import FocusClockCore
 import UIKit
+import Intents
 
 struct SettingsView: View {
     @EnvironmentObject private var model: FocusClockAppModel
@@ -9,6 +10,7 @@ struct SettingsView: View {
     @State private var showBackgroundPicker = false
     @State private var showProtectionGuide = false
     @State private var guidedAccessEnabled = false
+    @State private var systemFocusEnabled = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -87,6 +89,7 @@ struct SettingsView: View {
 
                 SystemProtectionCard(
                     guidedAccessEnabled: guidedAccessEnabled,
+                    systemFocusEnabled: systemFocusEnabled,
                     onOpen: { showProtectionGuide = true }
                 )
 
@@ -137,22 +140,31 @@ struct SettingsView: View {
                 .presentationDetents([.large])
         }
         .sheet(isPresented: $showProtectionGuide) {
-            FocusProtectionGuideView(guidedAccessEnabled: guidedAccessEnabled)
+            FocusProtectionGuideView(
+                guidedAccessEnabled: guidedAccessEnabled,
+                systemFocusEnabled: systemFocusEnabled
+            )
                 .presentationDetents([.large])
         }
         .onAppear {
-            guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
+            refreshProtectionState()
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
+            refreshProtectionState()
         }
+    }
+
+    private func refreshProtectionState() {
+        guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
+        systemFocusEnabled = INFocusStatusCenter.default.focusStatus.isFocused ?? false
     }
 }
 
 private struct SystemProtectionCard: View {
     @EnvironmentObject private var model: FocusClockAppModel
     let guidedAccessEnabled: Bool
+    let systemFocusEnabled: Bool
     let onOpen: () -> Void
 
     var body: some View {
@@ -165,9 +177,7 @@ private struct SystemProtectionCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(model.settings.language == .chinese ? "系统保护" : "System protection")
                         .font(.body.weight(.semibold))
-                    Text(guidedAccessEnabled
-                         ? (model.settings.language == .chinese ? "引导式访问已开启" : "Guided Access is on")
-                         : (model.settings.language == .chinese ? "点按查看如何防止退出 App" : "Learn how to prevent leaving the app"))
+                    Text(statusText)
                         .font(.caption)
                         .foregroundStyle(FocusClockTheme.secondaryText)
                 }
@@ -179,11 +189,25 @@ private struct SystemProtectionCard: View {
         }
         .focusGlassButton()
     }
+
+    private var statusText: String {
+        if guidedAccessEnabled && systemFocusEnabled {
+            return model.settings.language == .chinese ? "引导式访问和系统 Focus 均已开启" : "Guided Access and system Focus are on"
+        }
+        if guidedAccessEnabled {
+            return model.settings.language == .chinese ? "引导式访问已开启，通知静默仍需系统 Focus" : "Guided Access is on; system Focus still controls notifications"
+        }
+        if systemFocusEnabled {
+            return model.settings.language == .chinese ? "系统 Focus 已开启，建议再开启引导式访问" : "System Focus is on; Guided Access is recommended"
+        }
+        return model.settings.language == .chinese ? "点按查看如何防止退出 App 并静默通知" : "Learn how to prevent leaving the app and silence notifications"
+    }
 }
 
 private struct FocusProtectionGuideView: View {
     @Environment(\.dismiss) private var dismiss
     let guidedAccessEnabled: Bool
+    let systemFocusEnabled: Bool
 
     var body: some View {
         NavigationStack {
@@ -194,6 +218,12 @@ private struct FocusProtectionGuideView: View {
                         detail: guidedAccessEnabled ? "Enabled" : "Not enabled",
                         tint: guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
                         symbol: guidedAccessEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+                    )
+                    GuideStatusRow(
+                        title: "System Focus",
+                        detail: systemFocusEnabled ? "Enabled" : "Not enabled",
+                        tint: systemFocusEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
+                        symbol: systemFocusEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
                     )
 
                     GuideStep(number: "1", title: "Open iPad Settings", detail: "Settings → Accessibility → Guided Access")
