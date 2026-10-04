@@ -62,15 +62,18 @@ final class FocusClockAppModel: ObservableObject {
 
     private let sessionStore: FocusSessionStore
     private let settingsStore: FocusSettingsStore
+    private let activeStore: ActiveFocusStore
     private var lifecycle = FocusSessionLifecycle()
     private var tickTask: Task<Void, Never>?
 
     init(
         sessionStore: FocusSessionStore = .init(fileURL: FocusClockAppModel.defaultURL("sessions.json")),
-        settingsStore: FocusSettingsStore = .init(fileURL: FocusClockAppModel.defaultURL("settings.json"))
+        settingsStore: FocusSettingsStore = .init(fileURL: FocusClockAppModel.defaultURL("settings.json")),
+        activeStore: ActiveFocusStore = .init(fileURL: FocusClockAppModel.defaultURL("active.json"))
     ) {
         self.sessionStore = sessionStore
         self.settingsStore = settingsStore
+        self.activeStore = activeStore
 
         let loadedSettings = (try? settingsStore.load()) ?? FocusSettings()
         settings = loadedSettings
@@ -91,6 +94,7 @@ final class FocusClockAppModel: ObservableObject {
         if let identifier = loadedSettings.customLivePhotoAssetIdentifier {
             restoreLivePhoto(identifier: identifier)
         }
+        restoreActiveSession()
     }
 
     deinit {
@@ -155,6 +159,13 @@ final class FocusClockAppModel: ObservableObject {
             livePhoto: customLivePhoto,
             quote: quoteText.isEmpty ? nil : quoteText
         )
+        try? activeStore.save(ActiveFocusSnapshot(
+            startedAt: startedAt,
+            plannedDuration: duration,
+            mode: selectedMode,
+            background: settings.background,
+            quote: quoteText.isEmpty ? nil : quoteText
+        ))
         now = startedAt
         page = .focus
         showEndConfirmation = false
@@ -287,6 +298,7 @@ final class FocusClockAppModel: ObservableObject {
         guard let session = lifecycle.finish(at: endedAt, status: status) else { return }
         sessions.append(session)
         try? sessionStore.save(sessions)
+        try? activeStore.clear()
         self.activeSession = nil
         showEndConfirmation = false
         tickTask?.cancel()
@@ -316,6 +328,47 @@ final class FocusClockAppModel: ObservableObject {
                 self?.customLivePhoto = box.value
             }
         }
+    }
+
+    private func restoreActiveSession() {
+        guard let snapshot = try? activeStore.load() else { return }
+
+        let restoredAt = Date()
+        let elapsed = restoredAt.timeIntervalSince(snapshot.startedAt)
+        guard snapshot.plannedDuration > 0 else {
+            try? activeStore.clear()
+            return
+        }
+
+        guard lifecycle.start(
+            at: snapshot.startedAt,
+            plannedDuration: snapshot.plannedDuration,
+            mode: snapshot.mode,
+            quote: snapshot.quote
+        ) else { return }
+
+        if elapsed >= snapshot.plannedDuration {
+            if let session = lifecycle.finish(at: restoredAt, status: .completed) {
+                sessions.append(session)
+                try? sessionStore.save(sessions)
+            }
+            try? activeStore.clear()
+            now = restoredAt
+            return
+        }
+
+        activeSession = ActiveSession(
+            startedAt: snapshot.startedAt,
+            plannedDuration: snapshot.plannedDuration,
+            mode: snapshot.mode,
+            background: snapshot.background,
+            backgroundData: customBackgroundData,
+            livePhoto: customLivePhoto,
+            quote: snapshot.quote
+        )
+        now = restoredAt
+        page = .focus
+        startTicking()
     }
 }
 

@@ -182,3 +182,23 @@ func sessionLifecycleRecordsOutcomes() {
     #expect(interrupted?.status == .interrupted)
     #expect(interrupted?.elapsedDuration == 600)
 }
+
+@Test("active focus store round trips an in-progress session")
+func activeFocusStoreRoundTrips() throws {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("focus-clock-active-\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+
+    let snapshot = ActiveFocusSnapshot(
+        startedAt: Date(timeIntervalSince1970: 10_000),
+        plannedDuration: 3_000,
+        mode: .fullLock,
+        background: .coast,
+        quote: "Stay present."
+    )
+    let store = ActiveFocusStore(fileURL: url)
+
+    try store.save(snapshot)
+
+    #expect(try store.load() == snapshot)
+}

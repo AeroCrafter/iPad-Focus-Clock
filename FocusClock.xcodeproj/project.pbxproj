@@ -17,6 +17,7 @@
 		495F5ECA9C16CF9E92AC96F4 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5150BD2E9541936913B5DDC /* AnalysisView.swift */; };
 		4C1E2932104923AF3A041A00 /* FocusClockCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E1ADEEBDA2E7713B07E9B2ED /* FocusClockCore.framework */; };
 		75B444B2835491D0920846FA /* FocusClockTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BB9E98D35BF7A31171183FA /* FocusClockTheme.swift */; };
+		861C34F582BB54CD45B5B266 /* ActiveFocusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2D0B4F6FFF50F02B83B6D5 /* ActiveFocusStore.swift */; };
 		8833233D14BC2408335D2A63 /* FocusSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A9504CEA365E0BCE6B827D /* FocusSessionView.swift */; };
 		984E2D15FA0F2B12DB81DD33 /* FocusClockRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60C8676550410529F6E94DC /* FocusClockRootView.swift */; };
 		9893D195BBD648906C2F67DB /* FocusSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCB097C5E9A74C907F5194AB /* FocusSessionTests.swift */; };
@@ -85,6 +86,7 @@
 		1F06C2029A8653B6C87877B0 /* FocusSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSessionStore.swift; sourceTree = "<group>"; };
 		4B12F6F23C6E125EEA8765BA /* FocusSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSettingsStore.swift; sourceTree = "<group>"; };
 		4D4673C02A137610FE6E1E90 /* FocusSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSettings.swift; sourceTree = "<group>"; };
+		5B2D0B4F6FFF50F02B83B6D5 /* ActiveFocusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveFocusStore.swift; sourceTree = "<group>"; };
 		6D10FC546AAF17E518C12BAA /* QuoteStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteStudioView.swift; sourceTree = "<group>"; };
 		7F5831E7D029F8674D07E699 /* FocusModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusModels.swift; sourceTree = "<group>"; };
 		8E15A031BC9CDA321A13527C /* FocusHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusHomeView.swift; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 		E5D62FF5C639D3460CD10751 /* FocusClockCore */ = {
 			isa = PBXGroup;
 			children = (
+				5B2D0B4F6FFF50F02B83B6D5 /* ActiveFocusStore.swift */,
 				7F5831E7D029F8674D07E699 /* FocusModels.swift */,
 				ED5EBEBE670211C36E9A07FA /* FocusSessionLifecycle.swift */,
 				1F06C2029A8653B6C87877B0 /* FocusSessionStore.swift */,
@@ -373,6 +376,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				861C34F582BB54CD45B5B266 /* ActiveFocusStore.swift in Sources */,
 				2E4082C2DC807C46A466BA96 /* FocusModels.swift in Sources */,
 				391F80619BA1C3DBBB5F99D9 /* FocusSessionLifecycle.swift in Sources */,
 				F8AE37EE0AFA8D02CFA3DA72 /* FocusSessionStore.swift in Sources */,
