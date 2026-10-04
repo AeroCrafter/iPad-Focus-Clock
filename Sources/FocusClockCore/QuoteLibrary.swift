@@ -80,6 +80,7 @@ public enum QuoteLibrary {
             $0.language == language &&
             $0.isVerified &&
             $0.isSafe &&
+            $0.source?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false &&
             acceptsCustom($0.text, maximumLength: maximumLength)
         }
     }

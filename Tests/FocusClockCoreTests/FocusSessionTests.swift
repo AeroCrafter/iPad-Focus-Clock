@@ -172,6 +172,19 @@ func quoteFilteringRejectsUnsafeTextFormats() {
     #expect(QuoteLibrary.filtered(candidates, language: .english).isEmpty)
 }
 
+@Test("quote filtering requires provenance for verified candidates")
+func quoteFilteringRequiresProvenance() {
+    let candidate = QuoteCandidate(
+        text: "Verified but without provenance.",
+        source: nil,
+        language: .english,
+        isVerified: true,
+        isSafe: true
+    )
+
+    #expect(QuoteLibrary.filtered([candidate], language: .english).isEmpty)
+}
+
 @Test("quote search only returns approved matches in the selected language")
 func quoteSearchFiltersByLanguageAndText() {
     let englishResults = QuoteLibrary.search("quiet", language: .english)
