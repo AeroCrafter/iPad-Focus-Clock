@@ -330,6 +330,27 @@ func sessionLifecycleRecordsOutcomes() {
     #expect(interrupted?.elapsedDuration == 600)
 }
 
+@Test("session lifecycle refuses early completed status")
+func lifecycleRefusesEarlyCompletion() {
+    let start = Date(timeIntervalSince1970: 20_000)
+    var lifecycle = FocusSessionLifecycle()
+
+    let started = lifecycle.start(
+        at: start,
+        plannedDuration: 3_000,
+        mode: .fullLock,
+        quote: nil
+    )
+    #expect(started)
+
+    let earlyCompletion = lifecycle.finish(
+        at: start.addingTimeInterval(600),
+        status: .completed
+    )
+    #expect(earlyCompletion == nil)
+    #expect(lifecycle.isActive)
+}
+
 @Test("active focus store round trips an in-progress session")
 func activeFocusStoreRoundTrips() throws {
     let url = FileManager.default.temporaryDirectory

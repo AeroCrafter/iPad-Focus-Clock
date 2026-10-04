@@ -36,6 +36,12 @@ public struct FocusSessionLifecycle: Sendable {
         status: FocusSessionStatus
     ) -> FocusSession? {
         guard let activeFocus else { return nil }
+
+        if status == .completed {
+            let plannedEnd = activeFocus.startedAt.addingTimeInterval(activeFocus.plannedDuration)
+            guard endedAt >= plannedEnd else { return nil }
+        }
+
         self.activeFocus = nil
 
         let elapsedDuration: TimeInterval
