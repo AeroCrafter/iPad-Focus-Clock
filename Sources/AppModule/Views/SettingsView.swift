@@ -1,10 +1,13 @@
 import SwiftUI
 import FocusClockCore
+import UIKit
 
 struct SettingsView: View {
     @EnvironmentObject private var model: FocusClockAppModel
     @State private var showQuoteStudio = false
     @State private var showBackgroundPicker = false
+    @State private var showProtectionGuide = false
+    @State private var guidedAccessEnabled = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -81,6 +84,11 @@ struct SettingsView: View {
                 .padding(18)
                 .focusGlassCard(radius: 20)
 
+                SystemProtectionCard(
+                    guidedAccessEnabled: guidedAccessEnabled,
+                    onOpen: { showProtectionGuide = true }
+                )
+
                 SettingsGroup(title: model.settings.language == .chinese ? "智能能力" : "Intelligence") {
                     SettingsToggleRow(symbol: "sparkles", title: model.settings.language == .chinese ? "AI 建议" : "AI suggestions", isOn: Binding(
                         get: { model.settings.aiSuggestions },
@@ -127,6 +135,128 @@ struct SettingsView: View {
                 .environmentObject(model)
                 .presentationDetents([.large])
         }
+        .sheet(isPresented: $showProtectionGuide) {
+            FocusProtectionGuideView(guidedAccessEnabled: guidedAccessEnabled)
+                .presentationDetents([.large])
+        }
+        .onAppear {
+            guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
+        }
+    }
+}
+
+private struct SystemProtectionCard: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+    let guidedAccessEnabled: Bool
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: 14) {
+                Image(systemName: guidedAccessEnabled ? "checkmark.shield.fill" : "shield.lefthalf.filled")
+                    .font(.title2)
+                    .foregroundStyle(guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.accent)
+                    .frame(width: 30)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(model.settings.language == .chinese ? "系统保护" : "System protection")
+                        .font(.body.weight(.semibold))
+                    Text(guidedAccessEnabled
+                         ? (model.settings.language == .chinese ? "引导式访问已开启" : "Guided Access is on")
+                         : (model.settings.language == .chinese ? "点按查看如何防止退出 App" : "Learn how to prevent leaving the app"))
+                        .font(.caption)
+                        .foregroundStyle(FocusClockTheme.secondaryText)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(FocusClockTheme.secondaryText)
+            }
+            .padding(18)
+        }
+        .focusGlassButton()
+    }
+}
+
+private struct FocusProtectionGuideView: View {
+    @Environment(\.dismiss) private var dismiss
+    let guidedAccessEnabled: Bool
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    GuideStatusRow(
+                        title: "Guided Access",
+                        detail: guidedAccessEnabled ? "Enabled" : "Not enabled",
+                        tint: guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
+                        symbol: guidedAccessEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+                    )
+
+                    GuideStep(number: "1", title: "Open iPad Settings", detail: "Settings → Accessibility → Guided Access")
+                    GuideStep(number: "2", title: "Turn on Guided Access", detail: "Set a passcode or Face ID for ending a session.")
+                    GuideStep(number: "3", title: "Start a focus session", detail: "Triple-click the top button, then tap Start. End it with the same shortcut after the timer is done.")
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("System Focus", systemImage: "moon.fill")
+                            .font(.headline)
+                        Text("Create or select a Focus mode in iPad Settings to silence notifications. Focus Clock can keep its own screen awake, but iPadOS controls system notifications.")
+                            .font(.subheadline)
+                            .foregroundStyle(FocusClockTheme.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(20)
+                    .focusGlassCard(radius: 22)
+                }
+                .padding(28)
+            }
+            .background(FocusClockTheme.pageGradient)
+            .navigationTitle("System protection")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct GuideStatusRow: View {
+    let title: String
+    let detail: String
+    let tint: Color
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(tint)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(FocusClockTheme.secondaryText)
+            }
+            Spacer()
+        }
+        .padding(20)
+        .focusGlassCard(radius: 22)
+    }
+}
+
+private struct GuideStep: View {
+    let number: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text(number)
+                .font(.headline)
+                .frame(width: 32, height: 32)
+                .focusGlass(in: Circle(), tint: FocusClockTheme.accent.opacity(0.22))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.body.weight(.semibold))
+                Text(detail).font(.subheadline).foregroundStyle(FocusClockTheme.secondaryText)
+            }
+        }
+        .padding(18)
+        .focusGlassCard(radius: 20)
     }
 }
 
