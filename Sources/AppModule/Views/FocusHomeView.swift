@@ -91,6 +91,11 @@ private struct DurationPicker: View {
                         Text("\(duration)")
                             .font(.system(size: 24, weight: .semibold, design: .rounded))
                             .monospacedDigit()
+                            .foregroundStyle(
+                                model.selectedDurationMinutes == duration
+                                    ? FocusClockTheme.accent
+                                    : Color.white.opacity(0.82)
+                            )
                         Text(model.text.minuteShort)
                             .font(.caption)
                             .foregroundStyle(FocusClockTheme.secondaryText)
