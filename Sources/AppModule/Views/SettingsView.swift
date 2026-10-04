@@ -30,6 +30,7 @@ struct SettingsView: View {
                         } label: {
                             SettingsValueLabel(value: model.settings.language.title)
                         }
+                        .focusGlassButton()
                         .accessibilityIdentifier("language-picker")
                     }
                     SettingsValueRow(symbol: "clock", title: model.settings.language == .chinese ? "默认专注" : "Default focus", detail: model.text.minuteValue(model.settings.defaultDurationMinutes)) {
@@ -42,6 +43,8 @@ struct SettingsView: View {
                         } label: {
                             SettingsValueLabel(value: model.text.minuteValue(model.settings.defaultDurationMinutes))
                         }
+                        .focusGlassButton()
+                        .accessibilityIdentifier("default-duration-picker")
                     }
                 }
 
@@ -56,6 +59,8 @@ struct SettingsView: View {
                         } label: {
                             SettingsValueLabel(value: model.text.modeTitle(model.settings.defaultMode))
                         }
+                        .focusGlassButton()
+                        .accessibilityIdentifier("default-mode-picker")
                     }
                     SettingsValueRow(symbol: "photo", title: model.settings.language == .chinese ? "背景" : "Background", detail: model.selectedBackgroundTitle) {
                         Button {

@@ -284,6 +284,17 @@ final class FocusClockUITests: XCTestCase {
         }
     }
 
+    func testSettingsPreferenceMenusAreReachable() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+        app.buttons["page-settings"].tap()
+
+        XCTAssertTrue(app.buttons["language-picker"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["default-duration-picker"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["default-mode-picker"].waitForExistence(timeout: 5))
+    }
+
     func testAnalysisShowsNumericCompletionRate() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
