@@ -133,7 +133,7 @@ private struct FocusSetupCard: View {
 
             HStack(spacing: 8) {
                 Image(systemName: "photo.on.rectangle.angled")
-                Text("\(model.text.minuteValue(model.selectedDurationMinutes)) · \(model.text.backgroundTitle(model.settings.background))")
+                Text("\(model.text.minuteValue(model.selectedDurationMinutes)) · \(model.selectedBackgroundTitle)")
             }
             .font(.footnote)
             .foregroundStyle(FocusClockTheme.faintText)

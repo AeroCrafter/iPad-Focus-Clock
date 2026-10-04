@@ -23,7 +23,7 @@ struct BackgroundPickerView: View {
                     HStack(spacing: 10) {
                         ForEach(FocusBackground.allCases) { background in
                             Button {
-                                model.updateSettings { $0.background = background }
+                                model.selectBackground(background)
                             } label: {
                                 VStack(alignment: .leading, spacing: 8) {
                                     BackgroundThumbnail(background: background)
@@ -34,11 +34,13 @@ struct BackgroundPickerView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .focusGlassButton()
-                            .tint(model.settings.background == background ? FocusClockTheme.accent : .clear)
+                            .tint(model.hasCustomBackground == false && model.settings.background == background
+                                  ? FocusClockTheme.accent
+                                  : .clear)
                         }
                     }
 
-                    if model.customBackgroundData != nil || model.settings.customLivePhotoAssetIdentifier != nil {
+                    if model.hasCustomBackground {
                         HStack {
                             Text(model.customBackgroundData == nil
                                  ? model.text.customLivePhotoSelected

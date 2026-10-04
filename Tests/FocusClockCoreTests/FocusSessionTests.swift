@@ -126,6 +126,22 @@ func durationPolicySupportsCustomSteps() {
     #expect(FocusDurationPolicy.normalized(183) == 180)
 }
 
+@Test("background policy recognizes either custom photo source")
+func backgroundPolicyRecognizesCustomSources() {
+    #expect(FocusBackgroundPolicy.usesCustomBackground(
+        imageDataAvailable: true,
+        livePhotoAssetIdentifier: nil
+    ))
+    #expect(FocusBackgroundPolicy.usesCustomBackground(
+        imageDataAvailable: false,
+        livePhotoAssetIdentifier: "live-photo-asset"
+    ))
+    #expect(!FocusBackgroundPolicy.usesCustomBackground(
+        imageDataAvailable: false,
+        livePhotoAssetIdentifier: "  "
+    ))
+}
+
 @Test("timer reaches completion exactly once")
 func timerCompletesAtZero() {
     var timer = FocusTimerEngine(duration: 120)

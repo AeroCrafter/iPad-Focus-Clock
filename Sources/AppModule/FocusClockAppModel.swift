@@ -168,6 +168,17 @@ final class FocusClockAppModel: ObservableObject {
         activeSession?.quote ?? quoteText
     }
 
+    var hasCustomBackground: Bool {
+        FocusBackgroundPolicy.usesCustomBackground(
+            imageDataAvailable: customBackgroundData != nil || customLivePhoto != nil,
+            livePhotoAssetIdentifier: settings.customLivePhotoAssetIdentifier
+        )
+    }
+
+    var selectedBackgroundTitle: String {
+        hasCustomBackground ? text.customBackground : text.backgroundTitle(settings.background)
+    }
+
     func startFocus() {
         guard activeSession == nil else { return }
         if FocusProtectionPolicy.needsUserAction(
@@ -323,6 +334,11 @@ final class FocusClockAppModel: ObservableObject {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
         saveSettings()
+    }
+
+    func selectBackground(_ background: FocusBackground) {
+        settings.background = background
+        clearCustomBackground()
     }
 
     func saveCustomLivePhoto(_ livePhoto: PHLivePhoto, assetIdentifier: String?) {
@@ -588,6 +604,7 @@ struct AppText {
     var customLivePhotoSelected: String {
         language == .chinese ? "已选择自定义 Live Photo" : "Custom Live Photo selected"
     }
+    var customBackground: String { language == .chinese ? "自定义背景" : "Custom background" }
     var guidedAccess: String { language == .chinese ? "引导式访问" : "Guided Access" }
     var systemFocus: String { language == .chinese ? "系统 Focus" : "System Focus" }
     var enabled: String { language == .chinese ? "已开启" : "Enabled" }

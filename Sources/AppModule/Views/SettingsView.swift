@@ -57,7 +57,7 @@ struct SettingsView: View {
                             SettingsValueLabel(value: model.text.modeTitle(model.settings.defaultMode))
                         }
                     }
-                    SettingsValueRow(symbol: "photo", title: model.settings.language == .chinese ? "背景" : "Background", detail: model.text.backgroundTitle(model.settings.background)) {
+                    SettingsValueRow(symbol: "photo", title: model.settings.language == .chinese ? "背景" : "Background", detail: model.selectedBackgroundTitle) {
                         Button {
                             showBackgroundPicker = true
                         } label: {

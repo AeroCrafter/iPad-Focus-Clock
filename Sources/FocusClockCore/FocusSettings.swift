@@ -44,6 +44,17 @@ public enum FocusBackground: String, CaseIterable, Codable, Sendable, Identifiab
     public var isLive: Bool { self == .coast }
 }
 
+public enum FocusBackgroundPolicy {
+    public static func usesCustomBackground(
+        imageDataAvailable: Bool,
+        livePhotoAssetIdentifier: String?
+    ) -> Bool {
+        imageDataAvailable || livePhotoAssetIdentifier?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty == false
+    }
+}
+
 public struct FocusSettings: Codable, Equatable, Sendable {
     public var language: AppLanguage
     public var defaultDurationMinutes: Int
