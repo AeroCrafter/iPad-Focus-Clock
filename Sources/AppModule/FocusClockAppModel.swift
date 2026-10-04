@@ -80,8 +80,12 @@ final class FocusClockAppModel: ObservableObject {
         self.settingsStore = settingsStore
         self.activeStore = activeStore
 
-        if ProcessInfo.processInfo.arguments.contains("--ui-test-reset") {
+        let isUITestReset = ProcessInfo.processInfo.arguments.contains("--ui-test-reset")
+        if isUITestReset {
             try? activeStore.clear()
+            try? sessionStore.save([])
+            try? settingsStore.save(FocusSettings())
+            try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
         }
 
         let loadedSettings = (try? settingsStore.load()) ?? FocusSettings()
