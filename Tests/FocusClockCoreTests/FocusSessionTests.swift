@@ -169,6 +169,44 @@ func historyRangeFiltersAndSorts() {
     #expect(sessions.map(\.id) == [today.id, yesterday.id])
 }
 
+@Test("history ranges partition sessions by the requested calendar window")
+func historyRangesCoverRequestedWindows() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let today = calendar.startOfDay(for: now)
+
+    func session(dayOffset: Int) -> FocusSession {
+        let startedAt = calendar.date(byAdding: .hour, value: 1, to: calendar.date(byAdding: .day, value: dayOffset, to: today)!)!
+        return FocusSession(
+            startedAt: startedAt,
+            endedAt: startedAt.addingTimeInterval(1_500),
+            plannedDuration: 1_500,
+            elapsedDuration: 1_500,
+            mode: .fullLock,
+            status: .completed,
+            quote: nil
+        )
+    }
+
+    let sessions = [
+        session(dayOffset: 0),
+        session(dayOffset: -1),
+        session(dayOffset: -6),
+        session(dayOffset: -20),
+        session(dayOffset: -200),
+        session(dayOffset: -400)
+    ]
+    let analytics = FocusAnalytics(sessions: sessions)
+
+    #expect(analytics.sessions(for: .today, now: now, calendar: calendar).count == 1)
+    #expect(analytics.sessions(for: .yesterday, now: now, calendar: calendar).count == 1)
+    #expect(analytics.sessions(for: .week, now: now, calendar: calendar).count == 3)
+    #expect(analytics.sessions(for: .month, now: now, calendar: calendar).count == 4)
+    #expect(analytics.sessions(for: .year, now: now, calendar: calendar).count == 5)
+    #expect(analytics.sessions(for: .older, now: now, calendar: calendar).count == 1)
+}
+
 @Test("session lifecycle records completed and interrupted durations")
 func sessionLifecycleRecordsOutcomes() {
     let start = Date(timeIntervalSince1970: 10_000)

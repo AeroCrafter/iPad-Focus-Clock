@@ -109,6 +109,7 @@ private struct NavigationRail: View {
                 }
                 .focusGlassButton()
                 .tint(model.page == page ? FocusClockTheme.accent : .clear)
+                .accessibilityIdentifier("page-\(page.rawValue)")
             }
 
             Spacer()
