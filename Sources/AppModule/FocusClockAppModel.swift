@@ -62,6 +62,7 @@ final class FocusClockAppModel: ObservableObject {
 
     private let sessionStore: FocusSessionStore
     private let settingsStore: FocusSettingsStore
+    private var lifecycle = FocusSessionLifecycle()
     private var tickTask: Task<Void, Never>?
 
     init(
@@ -139,6 +140,12 @@ final class FocusClockAppModel: ObservableObject {
         guard activeSession == nil else { return }
         let startedAt = Date()
         let duration = TimeInterval(selectedDurationMinutes * 60)
+        guard lifecycle.start(
+            at: startedAt,
+            plannedDuration: duration,
+            mode: selectedMode,
+            quote: quoteText.isEmpty ? nil : quoteText
+        ) else { return }
         activeSession = ActiveSession(
             startedAt: startedAt,
             plannedDuration: duration,
@@ -276,20 +283,8 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     private func finish(status: FocusSessionStatus) {
-        guard let activeSession else { return }
         let endedAt = Date()
-        let elapsed = status == .completed
-            ? activeSession.plannedDuration
-            : min(activeSession.plannedDuration, max(0, endedAt.timeIntervalSince(activeSession.startedAt)))
-        let session = FocusSession(
-            startedAt: activeSession.startedAt,
-            endedAt: endedAt,
-            plannedDuration: activeSession.plannedDuration,
-            elapsedDuration: elapsed,
-            mode: activeSession.mode,
-            status: status,
-            quote: activeSession.quote
-        )
+        guard let session = lifecycle.finish(at: endedAt, status: status) else { return }
         sessions.append(session)
         try? sessionStore.save(sessions)
         self.activeSession = nil

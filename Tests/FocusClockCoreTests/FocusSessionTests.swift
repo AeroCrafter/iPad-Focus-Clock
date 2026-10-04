@@ -146,3 +146,39 @@ func historyRangeFiltersAndSorts() {
 
     #expect(sessions.map(\.id) == [today.id, yesterday.id])
 }
+
+@Test("session lifecycle records completed and interrupted durations")
+func sessionLifecycleRecordsOutcomes() {
+    let start = Date(timeIntervalSince1970: 10_000)
+    var lifecycle = FocusSessionLifecycle()
+
+    #expect(lifecycle.start(
+        at: start,
+        plannedDuration: 3_000,
+        mode: .fullLock,
+        quote: "Stay present."
+    ) == true)
+
+    let completed = lifecycle.finish(
+        at: start.addingTimeInterval(3_000),
+        status: .completed
+    )
+
+    #expect(completed?.status == .completed)
+    #expect(completed?.elapsedDuration == 3_000)
+    #expect(lifecycle.finish(at: start.addingTimeInterval(3_001), status: .completed) == nil)
+
+    #expect(lifecycle.start(
+        at: start,
+        plannedDuration: 3_000,
+        mode: .quietMode,
+        quote: nil
+    ) == true)
+    let interrupted = lifecycle.finish(
+        at: start.addingTimeInterval(600),
+        status: .interrupted
+    )
+
+    #expect(interrupted?.status == .interrupted)
+    #expect(interrupted?.elapsedDuration == 600)
+}
