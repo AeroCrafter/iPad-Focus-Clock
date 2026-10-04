@@ -226,6 +226,8 @@ private struct LockModeButton: View {
         }
         .focusGlassButton()
         .tint(isSelected ? FocusClockTheme.accent.opacity(0.72) : .clear)
+        .accessibilityIdentifier("mode-\(mode.rawValue)")
+        .accessibilityValue(isSelected ? "selected" : "not selected")
     }
 }
 

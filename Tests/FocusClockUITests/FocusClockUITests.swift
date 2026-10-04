@@ -119,6 +119,22 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(selectedDuration.label.contains("35 min"))
     }
 
+    func testHomeModeChoicePersistsAcrossRelaunch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["mode-quietMode"].tap()
+        app.terminate()
+
+        let relaunchedApp = XCUIApplication()
+        relaunchedApp.launch()
+
+        let quietMode = relaunchedApp.buttons["mode-quietMode"]
+        XCTAssertTrue(quietMode.waitForExistence(timeout: 5))
+        XCTAssertEqual(quietMode.value as? String, "selected")
+    }
+
     func testFocusSessionShowsSessionTiming() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
