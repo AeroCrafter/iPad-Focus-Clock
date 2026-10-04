@@ -160,6 +160,25 @@ struct QuoteStudioView: View {
                                     .accessibilityLabel(candidate.text)
                                 }
                             }
+
+                            Button {
+                                Task {
+                                    if let generated = await model.generateAIQuoteDraft(query: searchText) {
+                                        draft = generated
+                                        validationMessage = model.text.aiDraftReview
+                                    } else {
+                                        validationMessage = model.text.aiUnavailable
+                                    }
+                                }
+                            } label: {
+                                Label(
+                                    model.quoteDraftIsGenerating ? model.text.generatingAIDraft : model.text.generateAIThemeDraft,
+                                    systemImage: "sparkles"
+                                )
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                            }
+                            .focusGlassButton()
+                            .accessibilityIdentifier("ai-quote-search")
                         }
                     }
                     .padding(22)

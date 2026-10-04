@@ -254,11 +254,11 @@ final class FocusClockAppModel: ObservableObject {
         }
     }
 
-    func generateAIQuoteDraft() async -> String? {
+    func generateAIQuoteDraft(query: String? = nil) async -> String? {
         guard !quoteDraftIsGenerating else { return nil }
         quoteDraftIsGenerating = true
         defer { quoteDraftIsGenerating = false }
-        return await FocusClockIntelligence.generateQuoteDraft(language: settings.language)
+        return await FocusClockIntelligence.generateQuoteDraft(language: settings.language, query: query)
     }
 
     func replaceQuote(_ value: String) {
@@ -661,6 +661,7 @@ struct AppText {
     var refreshSuggestions: String { language == .chinese ? "刷新建议" : "Refresh suggestions" }
     var generateAIDraft: String { language == .chinese ? "生成 AI 草稿" : "Generate AI draft" }
     var generatingAIDraft: String { language == .chinese ? "正在生成 AI 草稿…" : "Generating AI draft…" }
+    var generateAIThemeDraft: String { language == .chinese ? "用 Apple Intelligence 生成主题草稿" : "Generate an Apple Intelligence draft" }
     var curationRules: String { language == .chinese ? "筛选规则" : "Curation rules" }
     var preferVerified: String { language == .chinese ? "优先可信来源" : "Prefer verified sources" }
     var excludeHarmful: String { language == .chinese ? "排除有害内容" : "Exclude harmful content" }

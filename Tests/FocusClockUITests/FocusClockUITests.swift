@@ -139,4 +139,19 @@ final class FocusClockUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Focus Clock editorial"].waitForExistence(timeout: 5))
     }
+
+    func testQuoteStudioOffersAIThemeDraft() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["page-settings"].tap()
+        app.buttons["quote-studio"].tap()
+        let searchField = app.textFields["quote-search"]
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("calm")
+
+        XCTAssertTrue(app.buttons["ai-quote-search"].waitForExistence(timeout: 5))
+    }
 }
