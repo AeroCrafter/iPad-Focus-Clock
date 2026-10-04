@@ -624,6 +624,18 @@ struct AppText {
             inAppLock
         }
     }
+    func protectionWarning(_ state: FocusProtectionState) -> String {
+        switch state {
+        case .fullyProtected:
+            ""
+        case .guidedAccess:
+            language == .chinese ? "引导式访问已开启；请再开启系统 Focus 来静默通知。" : "Guided Access is on; enable System Focus to silence notifications."
+        case .systemFocus:
+            language == .chinese ? "系统 Focus 已开启；请再开启引导式访问来防止退出 App。" : "System Focus is on; enable Guided Access to prevent leaving the app."
+        case .inApp:
+            language == .chinese ? "当前仅锁定在 App 内；系统 Focus 和引导式访问需在 iPad 设置中开启。" : "This is limited to the app; enable System Focus and Guided Access in iPad Settings."
+        }
+    }
     var systemCapabilityTitle: String { language == .chinese ? "系统通知控制" : "System notification control" }
     var systemCapabilityDetail: String {
         language == .chinese

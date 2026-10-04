@@ -35,4 +35,11 @@ public enum FocusProtectionPolicy {
         }
         return .inApp
     }
+
+    public static func needsUserAction(
+        for mode: FocusMode,
+        state: FocusProtectionState
+    ) -> Bool {
+        mode == .fullLock && state != .fullyProtected
+    }
 }

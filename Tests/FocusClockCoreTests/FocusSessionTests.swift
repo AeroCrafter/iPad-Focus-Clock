@@ -356,4 +356,16 @@ func protectionStateDistinguishesSafeguards() {
             systemFocusEnabled: false
         ) == .inApp
     )
+    #expect(
+        FocusProtectionPolicy.needsUserAction(
+            for: .fullLock,
+            state: .inApp
+        )
+    )
+    #expect(
+        !FocusProtectionPolicy.needsUserAction(
+            for: .quietMode,
+            state: .inApp
+        )
+    )
 }

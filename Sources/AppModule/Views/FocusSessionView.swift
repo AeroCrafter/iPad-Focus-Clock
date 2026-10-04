@@ -59,6 +59,24 @@ struct FocusSessionView: View {
                     .accessibilityIdentifier("focus-session-info")
                 }
 
+                if FocusProtectionPolicy.needsUserAction(
+                    for: model.activeMode,
+                    state: model.activeProtectionState
+                ) {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "exclamationmark.shield")
+                        Text(model.text.protectionWarning(model.activeProtectionState))
+                            .multilineTextAlignment(.leading)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Color.white.opacity(0.82))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: 640, alignment: .leading)
+                    .focusGlassCard(radius: 16, tint: FocusClockTheme.coral.opacity(0.16))
+                    .accessibilityIdentifier("protection-warning")
+                }
+
                 Spacer(minLength: 36)
 
                 VStack(spacing: 22) {
