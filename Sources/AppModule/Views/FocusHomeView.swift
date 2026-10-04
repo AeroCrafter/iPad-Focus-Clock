@@ -248,6 +248,7 @@ private struct AISuggestionCard: View {
                 Text(model.aiSuggestionText)
                     .font(.subheadline)
                     .foregroundStyle(FocusClockTheme.secondaryText)
+                    .accessibilityIdentifier("ai-suggestion-text")
 
                 Button {
                     Task { await model.generateAISuggestion() }

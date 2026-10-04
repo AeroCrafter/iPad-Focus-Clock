@@ -257,12 +257,19 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     func updateSettings(_ update: (inout FocusSettings) -> Void) {
+        let previousLanguage = settings.language
         update(&settings)
         selectedDurationMinutes = settings.defaultDurationMinutes
         selectedMode = settings.defaultMode
         quoteText = settings.customQuote
             ?? QuoteLibrary.suggestion(for: settings.language)?.text
             ?? quoteText
+        if settings.language != previousLanguage {
+            aiSuggestionText = FocusClockIntelligence.fallbackSuggestion(
+                stats: summary(for: analysisRange),
+                language: settings.language
+            )
+        }
         try? settingsStore.save(settings)
     }
 
@@ -276,6 +283,10 @@ final class FocusClockAppModel: ObservableObject {
         selectedDurationMinutes = settings.defaultDurationMinutes
         selectedMode = settings.defaultMode
         quoteText = QuoteLibrary.suggestion(for: settings.language)?.text ?? "The quiet mind sees the next step."
+        aiSuggestionText = FocusClockIntelligence.fallbackSuggestion(
+            stats: summary(for: analysisRange),
+            language: settings.language
+        )
         if resetPlan.removesCustomAssets {
             customBackgroundData = nil
             customLivePhoto = nil

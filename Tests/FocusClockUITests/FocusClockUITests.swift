@@ -317,6 +317,24 @@ final class FocusClockUITests: XCTestCase {
         app.buttons["English"].tap()
     }
 
+    func testLanguageChangeRefreshesAISuggestionLanguage() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["page-settings"].tap()
+        let languagePicker = app.buttons["language-picker"]
+        XCTAssertTrue(languagePicker.waitForExistence(timeout: 5))
+        languagePicker.tap()
+        let chineseOptions = app.buttons.matching(identifier: "中文")
+        chineseOptions.element(boundBy: chineseOptions.count - 1).tap()
+
+        app.buttons["page-focus"].tap()
+        let suggestion = app.staticTexts["ai-suggestion-text"]
+        XCTAssertTrue(suggestion.waitForExistence(timeout: 5))
+        XCTAssertTrue(suggestion.label.contains("专注") || suggestion.label.contains("下一次"))
+    }
+
     func testResetPreferencesRestoresEnglishDefaults() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
