@@ -71,6 +71,18 @@ func modeSummaryComparesLockModes() {
     #expect(summary.first(where: { $0.mode == .quietMode })?.focusedSeconds == 600)
 }
 
+@Test("mode stats expose completion rate for comparison")
+func modeStatsExposeCompletionRate() {
+    let fullLock = FocusModeStats(
+        mode: .fullLock,
+        completedCount: 3,
+        interruptedCount: 1,
+        focusedSeconds: 3_600
+    )
+
+    #expect(fullLock.completionRate == 0.75)
+}
+
 @Test("timer reaches completion exactly once")
 func timerCompletesAtZero() {
     var timer = FocusTimerEngine(duration: 120)

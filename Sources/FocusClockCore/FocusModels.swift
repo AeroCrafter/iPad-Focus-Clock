@@ -107,6 +107,11 @@ public struct FocusModeStats: Equatable, Sendable {
     }
 
     public var sessionCount: Int { completedCount + interruptedCount }
+
+    public var completionRate: Double {
+        guard sessionCount > 0 else { return 0 }
+        return Double(completedCount) / Double(sessionCount)
+    }
 }
 
 public struct FocusAnalytics: Sendable {

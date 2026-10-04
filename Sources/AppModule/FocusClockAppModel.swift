@@ -535,6 +535,11 @@ struct AppText {
         return minuteValue(minutes)
     }
 
+    func completionRateValue(_ value: Double) -> String {
+        let percentage = Int((value * 100).rounded())
+        return language == .chinese ? "完成率 (percentage)%" : "(percentage)% complete"
+    }
+
     func modeTitle(_ mode: FocusMode) -> String {
         switch mode {
         case .fullLock: fullLock

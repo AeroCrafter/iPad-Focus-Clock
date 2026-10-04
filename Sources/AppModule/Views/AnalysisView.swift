@@ -282,10 +282,18 @@ private struct ModeComparisonCard: View {
                         HStack {
                             Text(model.text.durationValue(stat.focusedSeconds))
                             Spacer()
-                            Text("\(stat.completedCount) / \(stat.interruptedCount)")
+                            Text(model.text.completionRateValue(stat.completionRate))
                         }
                         .font(.caption)
                         .foregroundStyle(FocusClockTheme.secondaryText)
+
+                        HStack {
+                            Text("\(stat.completedCount) \(model.text.completed)")
+                            Spacer()
+                            Text("\(stat.interruptedCount) \(model.text.interrupted)")
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(FocusClockTheme.faintText)
                     }
                     .padding(18)
                     .frame(maxWidth: .infinity, alignment: .leading)
