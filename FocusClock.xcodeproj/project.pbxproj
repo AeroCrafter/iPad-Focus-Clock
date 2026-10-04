@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		13AF802E92C8E3396C70C362 /* FocusClockUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA27E2E0E416DE74883B5DE1 /* FocusClockUITests.swift */; };
 		15A263A570EFD604152E33F7 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2B408684F2031AE902F93DB /* HistoryView.swift */; };
 		2E4082C2DC807C46A466BA96 /* FocusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5831E7D029F8674D07E699 /* FocusModels.swift */; };
 		2F3B693E2E87771DCA32FCA8 /* FocusHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E15A031BC9CDA321A13527C /* FocusHomeView.swift */; };
@@ -36,6 +37,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		20EB2D856003466FEC4D73D1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 224E154CD79099F5F596DA00 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6C3CF289CD278703EF0D3BAC;
+			remoteInfo = FocusClock;
+		};
 		579495A509B28B684923619D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 224E154CD79099F5F596DA00 /* Project object */;
@@ -96,7 +104,9 @@
 		A532A5084ECE29279BDC28A4 /* FocusClockAppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusClockAppModel.swift; sourceTree = "<group>"; };
 		B1A9504CEA365E0BCE6B827D /* FocusSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSessionView.swift; sourceTree = "<group>"; };
 		C60C8676550410529F6E94DC /* FocusClockRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusClockRootView.swift; sourceTree = "<group>"; };
+		CA27E2E0E416DE74883B5DE1 /* FocusClockUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusClockUITests.swift; sourceTree = "<group>"; };
 		CC237B5BBE1D13B53187B10C /* BackgroundPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundPickerView.swift; sourceTree = "<group>"; };
+		CF2542B20D6FB8DF82565A62 /* FocusClockUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FocusClockUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DC65FE096778C61C0A847224 /* FocusClockTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FocusClockTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DCB097C5E9A74C907F5194AB /* FocusSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSessionTests.swift; sourceTree = "<group>"; };
 		E1ADEEBDA2E7713B07E9B2ED /* FocusClockCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = FocusClockCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -133,6 +143,14 @@
 			path = FocusClockCoreTests;
 			sourceTree = "<group>";
 		};
+		1FC3C9F8CDEFA45285F1E2DC /* FocusClockUITests */ = {
+			isa = PBXGroup;
+			children = (
+				CA27E2E0E416DE74883B5DE1 /* FocusClockUITests.swift */,
+			);
+			path = FocusClockUITests;
+			sourceTree = "<group>";
+		};
 		2EF3157A57B8C92D0145B10E /* Views */ = {
 			isa = PBXGroup;
 			children = (
@@ -154,6 +172,7 @@
 				00BE34EB1C66B590727F944F /* FocusClock.app */,
 				E1ADEEBDA2E7713B07E9B2ED /* FocusClockCore.framework */,
 				DC65FE096778C61C0A847224 /* FocusClockTests.xctest */,
+				CF2542B20D6FB8DF82565A62 /* FocusClockUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -209,6 +228,7 @@
 			isa = PBXGroup;
 			children = (
 				0C12D1D2CD599985293257D8 /* FocusClockCoreTests */,
+				1FC3C9F8CDEFA45285F1E2DC /* FocusClockUITests */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -289,6 +309,24 @@
 			productReference = DC65FE096778C61C0A847224 /* FocusClockTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		AEC9C3F9A362AB988BEC0DA4 /* FocusClockUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FDD76965BE25FA916839CCB0 /* Build configuration list for PBXNativeTarget "FocusClockUITests" */;
+			buildPhases = (
+				FFF9EC2DBA4C8B80E0AEB4FB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CA40BBF0ED6B76AC24864EDC /* PBXTargetDependency */,
+			);
+			name = FocusClockUITests;
+			packageProductDependencies = (
+			);
+			productName = FocusClockUITests;
+			productReference = CF2542B20D6FB8DF82565A62 /* FocusClockUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -310,6 +348,11 @@
 						DevelopmentTeam = P6ZKQLCH4G;
 						ProvisioningStyle = Automatic;
 					};
+					AEC9C3F9A362AB988BEC0DA4 = {
+						DevelopmentTeam = P6ZKQLCH4G;
+						ProvisioningStyle = Automatic;
+						TestTargetID = 6C3CF289CD278703EF0D3BAC;
+					};
 				};
 			};
 			buildConfigurationList = 427B383E35A4B3421B1682DC /* Build configuration list for PBXProject "FocusClock" */;
@@ -329,6 +372,7 @@
 				1E0F88881973CBE2001ED591 /* FocusClockCore */,
 				6C3CF289CD278703EF0D3BAC /* FocusClock */,
 				824580903688745C1D872690 /* FocusClockTests */,
+				AEC9C3F9A362AB988BEC0DA4 /* FocusClockUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -387,6 +431,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FFF9EC2DBA4C8B80E0AEB4FB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				13AF802E92C8E3396C70C362 /* FocusClockUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -399,6 +451,11 @@
 			isa = PBXTargetDependency;
 			target = 1E0F88881973CBE2001ED591 /* FocusClockCore */;
 			targetProxy = C8BA89C3B766851FA96890F7 /* PBXContainerItemProxy */;
+		};
+		CA40BBF0ED6B76AC24864EDC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6C3CF289CD278703EF0D3BAC /* FocusClock */;
+			targetProxy = 20EB2D856003466FEC4D73D1 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -435,6 +492,24 @@
 				);
 			};
 			name = Release;
+		};
+		A35194EA71E1EDFDD9CA9E6C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.derek.FocusClockUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = FocusClock;
+			};
+			name = Debug;
 		};
 		AB96F93B7A40B15C14EE62EB /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -474,6 +549,24 @@
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
+		};
+		BB795E5BE716B98E7C4D4D62 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.derek.FocusClockUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = FocusClock;
 			};
 			name = Release;
 		};
@@ -698,6 +791,15 @@
 			buildConfigurations = (
 				C6F4CCF1BD6EFB3D7BCD3C58 /* Debug */,
 				41AD73DA9C5ACDD565A50A91 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FDD76965BE25FA916839CCB0 /* Build configuration list for PBXNativeTarget "FocusClockUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A35194EA71E1EDFDD9CA9E6C /* Debug */,
+				BB795E5BE716B98E7C4D4D62 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

@@ -79,6 +79,10 @@ final class FocusClockAppModel: ObservableObject {
         self.settingsStore = settingsStore
         self.activeStore = activeStore
 
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-reset") {
+            try? activeStore.clear()
+        }
+
         let loadedSettings = (try? settingsStore.load()) ?? FocusSettings()
         settings = loadedSettings
         selectedDurationMinutes = loadedSettings.defaultDurationMinutes

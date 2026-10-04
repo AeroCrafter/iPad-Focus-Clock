@@ -49,6 +49,20 @@
                ReferencedContainer = "container:FocusClock.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AEC9C3F9A362AB988BEC0DA4"
+               BuildableName = "FocusClockUITests.xctest"
+               BlueprintName = "FocusClockUITests"
+               ReferencedContainer = "container:FocusClock.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -75,6 +89,17 @@
                BlueprintIdentifier = "824580903688745C1D872690"
                BuildableName = "FocusClockTests.xctest"
                BlueprintName = "FocusClockTests"
+               ReferencedContainer = "container:FocusClock.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AEC9C3F9A362AB988BEC0DA4"
+               BuildableName = "FocusClockUITests.xctest"
+               BlueprintName = "FocusClockUITests"
                ReferencedContainer = "container:FocusClock.xcodeproj">
             </BuildableReference>
          </TestableReference>

@@ -156,6 +156,7 @@ private struct EndFocusDialog: View {
                         .frame(maxWidth: .infinity, minHeight: 56)
                 }
                 .focusGlassButton()
+                .accessibilityIdentifier("continue-focus")
 
                 Button {
                     model.endFocus()
@@ -166,6 +167,7 @@ private struct EndFocusDialog: View {
                 }
                 .focusGlassButton()
                 .tint(FocusClockTheme.coral.opacity(0.82))
+                .accessibilityIdentifier("end-session")
             }
         }
         .padding(28)

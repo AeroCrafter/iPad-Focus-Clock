@@ -56,6 +56,19 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.derek.FocusClockTests
         GENERATE_INFOPLIST_FILE: YES
 
+  FocusClockUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Tests/FocusClockUITests
+    dependencies:
+      - target: FocusClock
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.derek.FocusClockUITests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   FocusClock:
     build:
@@ -63,9 +76,11 @@ schemes:
         FocusClock: all
         FocusClockCore: all
         FocusClockTests: [test]
+        FocusClockUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - name: FocusClockTests
+        - name: FocusClockUITests
