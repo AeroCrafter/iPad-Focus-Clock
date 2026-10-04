@@ -88,4 +88,13 @@ public enum QuoteLibrary {
     public static func suggestion(for language: AppLanguage) -> QuoteCandidate? {
         filtered(candidates, language: language).first
     }
+
+    public static func acceptsCustom(_ text: String, maximumLength: Int = 120) -> Bool {
+        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !normalized.isEmpty &&
+            normalized.count <= maximumLength &&
+            !normalized.contains("\n") &&
+            !normalized.localizedCaseInsensitiveContains("http://") &&
+            !normalized.localizedCaseInsensitiveContains("https://")
+    }
 }

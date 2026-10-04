@@ -99,12 +99,21 @@ func settingsStoreRoundTripsPreferences() throws {
         defaultMode: .quietMode,
         background: .sunrise,
         keepScreenAwake: false,
-        aiSuggestions: false
+        aiSuggestions: false,
+        motionEnabled: false
     )
     let store = FocusSettingsStore(fileURL: url)
     try store.save(settings)
 
     #expect(try store.load() == settings)
+}
+
+@Test("custom quote validation rejects empty, multiline, and linked text")
+func customQuoteValidationIsStrict() {
+    #expect(QuoteLibrary.acceptsCustom("A quiet next step.") == true)
+    #expect(QuoteLibrary.acceptsCustom("") == false)
+    #expect(QuoteLibrary.acceptsCustom("Line one\nLine two") == false)
+    #expect(QuoteLibrary.acceptsCustom("Read https://example.com") == false)
 }
 
 @Test("history range returns newest matching sessions first")

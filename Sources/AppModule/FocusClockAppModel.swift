@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import FocusClockCore
+@preconcurrency import Photos
 
 @MainActor
 final class FocusClockAppModel: ObservableObject {
@@ -37,6 +38,7 @@ final class FocusClockAppModel: ObservableObject {
         let mode: FocusMode
         let background: FocusBackground
         let backgroundData: Data?
+        let livePhoto: PHLivePhoto?
         let quote: String?
     }
 
@@ -47,6 +49,7 @@ final class FocusClockAppModel: ObservableObject {
     @Published private(set) var sessions: [FocusSession]
     @Published private(set) var now = Date()
     @Published private(set) var customBackgroundData: Data?
+    @Published private(set) var customLivePhoto: PHLivePhoto?
     @Published private(set) var activeSession: ActiveSession?
     @Published var showEndConfirmation = false
     @Published var historyRange: HistoryRange = .today
@@ -74,6 +77,7 @@ final class FocusClockAppModel: ObservableObject {
         let loadedSessions = (try? sessionStore.load()) ?? []
         sessions = loadedSessions
         customBackgroundData = try? Data(contentsOf: FocusClockAppModel.defaultURL("background.jpg"))
+        customLivePhoto = nil
         quoteText = QuoteLibrary.suggestion(for: loadedSettings.language)?.text ?? "The quiet mind sees the next step."
         aiSuggestionText = FocusClockIntelligence.fallbackSuggestion(
             stats: FocusAnalytics(sessions: loadedSessions).summary(for: .week),
@@ -113,6 +117,10 @@ final class FocusClockAppModel: ObservableObject {
         activeSession?.backgroundData ?? customBackgroundData
     }
 
+    var activeLivePhoto: PHLivePhoto? {
+        activeSession?.livePhoto ?? customLivePhoto
+    }
+
     var activeMode: FocusMode {
         activeSession?.mode ?? selectedMode
     }
@@ -131,6 +139,7 @@ final class FocusClockAppModel: ObservableObject {
             mode: selectedMode,
             background: settings.background,
             backgroundData: customBackgroundData,
+            livePhoto: customLivePhoto,
             quote: quoteText.isEmpty ? nil : quoteText
         )
         now = startedAt
@@ -199,6 +208,7 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     func replaceQuote(_ value: String) {
+        guard QuoteLibrary.acceptsCustom(value) else { return }
         quoteText = value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -207,6 +217,10 @@ final class FocusClockAppModel: ObservableObject {
         let url = FocusClockAppModel.defaultURL("background.jpg")
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
+    }
+
+    func saveCustomLivePhoto(_ livePhoto: PHLivePhoto) {
+        customLivePhoto = livePhoto
     }
 
     func clearCustomBackground() {

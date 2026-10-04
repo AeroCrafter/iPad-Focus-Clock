@@ -1,11 +1,8 @@
 import SwiftUI
 import FocusClockCore
-
-#if canImport(UIKit)
 import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
+@preconcurrency import Photos
+@preconcurrency import PhotosUI
 
 enum FocusClockTheme {
     static let background = Color(red: 0.03, green: 0.035, blue: 0.045)
@@ -86,12 +83,16 @@ extension View {
 struct FocusBackgroundView: View {
     let background: FocusBackground
     var imageData: Data? = nil
+    var motionEnabled = true
+    var livePhoto: PHLivePhoto? = nil
     var dimmed = false
 
     var body: some View {
         ZStack {
-            if let imageData {
-                CustomBackgroundImage(data: imageData)
+            if let livePhoto {
+                LivePhotoSurface(livePhoto: livePhoto, motionEnabled: motionEnabled)
+            } else if let imageData {
+                CustomBackgroundImage(data: imageData, motionEnabled: motionEnabled)
             } else {
                 switch background {
                 case .coast:
@@ -133,25 +134,47 @@ struct FocusBackgroundView: View {
     }
 }
 
+private struct LivePhotoSurface: UIViewRepresentable {
+    let livePhoto: PHLivePhoto
+    let motionEnabled: Bool
+
+    func makeUIView(context: Context) -> PHLivePhotoView {
+        let view = PHLivePhotoView()
+        view.livePhoto = livePhoto
+        view.contentMode = .scaleAspectFill
+        view.isMuted = true
+        return view
+    }
+
+    func updateUIView(_ view: PHLivePhotoView, context: Context) {
+        view.livePhoto = livePhoto
+        if motionEnabled {
+            view.startPlayback(with: .hint)
+        } else {
+            view.stopPlayback()
+        }
+    }
+}
+
 private struct CustomBackgroundImage: View {
     let data: Data
+    let motionEnabled: Bool
+    @State private var shifted = false
 
     var body: some View {
-#if os(iOS)
         if let image = UIImage(data: data) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
+                .scaleEffect(motionEnabled && shifted ? 1.06 : 1.0)
                 .overlay(Color.black.opacity(0.35))
+                .onAppear {
+                    guard motionEnabled else { return }
+                    withAnimation(.easeInOut(duration: 12).repeatForever(autoreverses: true)) {
+                        shifted = true
+                    }
+                }
         }
-#elseif os(macOS)
-        if let image = NSImage(data: data) {
-            Image(nsImage: image)
-                .resizable()
-                .scaledToFill()
-                .overlay(Color.black.opacity(0.35))
-        }
-#endif
     }
 }
 

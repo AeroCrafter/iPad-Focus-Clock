@@ -1,19 +1,15 @@
 import SwiftUI
 import FocusClockCore
 
-#if os(iOS)
-import PhotosUI
+@preconcurrency import PhotosUI
 import UIKit
-#elseif os(macOS)
-import AppKit
-#endif
+@preconcurrency import Photos
 
 struct BackgroundPickerView: View {
     @EnvironmentObject private var model: FocusClockAppModel
     @Environment(\.dismiss) private var dismiss
-#if os(iOS)
     @State private var selectedPhoto: PhotosPickerItem?
-#endif
+    @State private var showLivePhotoPicker = false
 
     var body: some View {
         NavigationStack {
@@ -54,9 +50,8 @@ struct BackgroundPickerView: View {
                         .background(CustomPreview(data: data).clipShape(RoundedRectangle(cornerRadius: 18)))
                     }
 
-#if os(iOS)
-                    PhotosPicker(selection: $selectedPhoto, matching: .any(of: [.images, .livePhotos])) {
-                        Label("Choose from Photos or Live Photos", systemImage: "photo.on.rectangle.angled")
+                    PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                        Label("Choose from Photos", systemImage: "photo.on.rectangle.angled")
                             .frame(maxWidth: .infinity, minHeight: 56)
                     }
                     .focusGlassButton()
@@ -68,15 +63,28 @@ struct BackgroundPickerView: View {
                             }
                         }
                     }
-#else
-                    Text("Photo selection is available on iPad.")
-                        .foregroundStyle(FocusClockTheme.secondaryText)
-#endif
+
+                    Button {
+                        showLivePhotoPicker = true
+                    } label: {
+                        Label("Choose a Live Photo", systemImage: "livephoto")
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                    }
+                    .focusGlassButton()
+                    .sheet(isPresented: $showLivePhotoPicker) {
+                        LivePhotoPicker { livePhoto in
+                            model.saveCustomLivePhoto(livePhoto)
+                            showLivePhotoPicker = false
+                        }
+                    }
 
                     HStack {
                         Label("Motion on", systemImage: "livephoto")
                         Spacer()
-                        Toggle("", isOn: .constant(model.settings.background.isLive))
+                        Toggle("", isOn: Binding(
+                            get: { model.settings.motionEnabled },
+                            set: { value in model.updateSettings { $0.motionEnabled = value } }
+                        ))
                             .labelsHidden()
                             .tint(FocusClockTheme.accent)
                     }
@@ -93,6 +101,72 @@ struct BackgroundPickerView: View {
                 }
             }
         }
+    }
+}
+
+private struct LivePhotoPicker: UIViewControllerRepresentable {
+    let onPick: (PHLivePhoto) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick, dismiss: dismiss)
+    }
+
+    func makeUIViewController(context: Context) -> PHPickerViewController {
+        var configuration = PHPickerConfiguration(photoLibrary: .shared())
+        configuration.filter = .livePhotos
+        configuration.selectionLimit = 1
+        configuration.preferredAssetRepresentationMode = .current
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: PHPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
+        let callback: LivePhotoCallback
+
+        init(onPick: @escaping (PHLivePhoto) -> Void, dismiss: DismissAction) {
+            callback = LivePhotoCallback(onPick: onPick, dismiss: dismiss)
+        }
+
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+            guard let provider = results.first?.itemProvider else {
+                Task { @MainActor in callback.dismiss() }
+                return
+            }
+            let callback = callback
+            provider.loadObject(ofClass: PHLivePhoto.self) { object, _ in
+                guard let livePhoto = object as? PHLivePhoto else {
+                    Task { @MainActor in callback.dismiss() }
+                    return
+                }
+                let box = LivePhotoBox(livePhoto)
+                Task { @MainActor in
+                    callback.onPick(box.value)
+                    callback.dismiss()
+                }
+            }
+        }
+    }
+}
+
+private final class LivePhotoCallback: @unchecked Sendable {
+    let onPick: (PHLivePhoto) -> Void
+    let dismiss: DismissAction
+
+    init(onPick: @escaping (PHLivePhoto) -> Void, dismiss: DismissAction) {
+        self.onPick = onPick
+        self.dismiss = dismiss
+    }
+}
+
+private final class LivePhotoBox: @unchecked Sendable {
+    let value: PHLivePhoto
+
+    init(_ value: PHLivePhoto) {
+        self.value = value
     }
 }
 
@@ -117,14 +191,8 @@ private struct CustomPreview: View {
     let data: Data
 
     var body: some View {
-#if os(iOS)
         if let image = UIImage(data: data) {
             Image(uiImage: image).resizable().scaledToFill().opacity(0.16)
         }
-#elseif os(macOS)
-        if let image = NSImage(data: data) {
-            Image(nsImage: image).resizable().scaledToFill().opacity(0.16)
-        }
-#endif
     }
 }

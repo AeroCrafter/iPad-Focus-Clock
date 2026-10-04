@@ -9,6 +9,8 @@ struct FocusSessionView: View {
             FocusBackgroundView(
                 background: model.activeBackground,
                 imageData: model.activeBackgroundData,
+                motionEnabled: model.settings.motionEnabled,
+                livePhoto: model.activeLivePhoto,
                 dimmed: model.showEndConfirmation
             )
 
