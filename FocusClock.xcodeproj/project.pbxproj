@@ -22,6 +22,7 @@
 		8833233D14BC2408335D2A63 /* FocusSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A9504CEA365E0BCE6B827D /* FocusSessionView.swift */; };
 		984E2D15FA0F2B12DB81DD33 /* FocusClockRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60C8676550410529F6E94DC /* FocusClockRootView.swift */; };
 		9893D195BBD648906C2F67DB /* FocusSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCB097C5E9A74C907F5194AB /* FocusSessionTests.swift */; };
+		9A604EB92EDCBC0EA383E514 /* FocusProtectionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 374366D6B0752BB73472A2EC /* FocusProtectionPolicy.swift */; };
 		A09002A1724214D9EDE3A995 /* FocusClockIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E9707C47B1A7447B72494F /* FocusClockIntelligence.swift */; };
 		A134F45CCF3311BE8BD61A9D /* FocusClockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E898359ED55516C4B360E42 /* FocusClockApp.swift */; };
 		A28C503FBC69E00EC0B10392 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = DB6E52E47152CBCEC5BC9036 /* Localizable.strings */; };
@@ -92,6 +93,7 @@
 		1BB9E98D35BF7A31171183FA /* FocusClockTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusClockTheme.swift; sourceTree = "<group>"; };
 		1E898359ED55516C4B360E42 /* FocusClockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusClockApp.swift; sourceTree = "<group>"; };
 		1F06C2029A8653B6C87877B0 /* FocusSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSessionStore.swift; sourceTree = "<group>"; };
+		374366D6B0752BB73472A2EC /* FocusProtectionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusProtectionPolicy.swift; sourceTree = "<group>"; };
 		4B12F6F23C6E125EEA8765BA /* FocusSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSettingsStore.swift; sourceTree = "<group>"; };
 		4D4673C02A137610FE6E1E90 /* FocusSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSettings.swift; sourceTree = "<group>"; };
 		5B2D0B4F6FFF50F02B83B6D5 /* ActiveFocusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveFocusStore.swift; sourceTree = "<group>"; };
@@ -238,6 +240,7 @@
 			children = (
 				5B2D0B4F6FFF50F02B83B6D5 /* ActiveFocusStore.swift */,
 				7F5831E7D029F8674D07E699 /* FocusModels.swift */,
+				374366D6B0752BB73472A2EC /* FocusProtectionPolicy.swift */,
 				ED5EBEBE670211C36E9A07FA /* FocusSessionLifecycle.swift */,
 				1F06C2029A8653B6C87877B0 /* FocusSessionStore.swift */,
 				4D4673C02A137610FE6E1E90 /* FocusSettings.swift */,
@@ -337,7 +340,6 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					1E0F88881973CBE2001ED591 = {
-						DevelopmentTeam = P6ZKQLCH4G;
 						ProvisioningStyle = Automatic;
 					};
 					6C3CF289CD278703EF0D3BAC = {
@@ -422,6 +424,7 @@
 			files = (
 				861C34F582BB54CD45B5B266 /* ActiveFocusStore.swift in Sources */,
 				2E4082C2DC807C46A466BA96 /* FocusModels.swift in Sources */,
+				9A604EB92EDCBC0EA383E514 /* FocusProtectionPolicy.swift in Sources */,
 				391F80619BA1C3DBBB5F99D9 /* FocusSessionLifecycle.swift in Sources */,
 				F8AE37EE0AFA8D02CFA3DA72 /* FocusSessionStore.swift in Sources */,
 				C6D37A632D4C459B0A487052 /* FocusSettings.swift in Sources */,
@@ -486,10 +489,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 2;
-				"UISupportedInterfaceOrientations~ipad" = (
-					UIInterfaceOrientationLandscapeLeft,
-					UIInterfaceOrientationLandscapeRight,
-				);
+				"UISupportedInterfaceOrientations~ipad" = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 			};
 			name = Release;
 		};
@@ -534,6 +534,7 @@
 				CODE_SIGN_IDENTITY = "";
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				DEVELOPMENT_TEAM = N5NDPV5U3M;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
@@ -650,10 +651,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 2;
-				"UISupportedInterfaceOrientations~ipad" = (
-					UIInterfaceOrientationLandscapeLeft,
-					UIInterfaceOrientationLandscapeRight,
-				);
+				"UISupportedInterfaceOrientations~ipad" = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 			};
 			name = Debug;
 		};
@@ -738,6 +736,7 @@
 				CODE_SIGN_IDENTITY = "";
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				DEVELOPMENT_TEAM = N5NDPV5U3M;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";

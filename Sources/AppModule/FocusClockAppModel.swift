@@ -69,6 +69,7 @@ final class FocusClockAppModel: ObservableObject {
     private let activeStore: ActiveFocusStore
     private var lifecycle = FocusSessionLifecycle()
     private var tickTask: Task<Void, Never>?
+    private var appRequestedGuidedAccess = false
 
     init(
         sessionStore: FocusSessionStore = .init(fileURL: FocusClockAppModel.defaultURL("sessions.json")),
@@ -179,6 +180,7 @@ final class FocusClockAppModel: ObservableObject {
         page = .focus
         showEndConfirmation = false
         startTicking()
+        requestGuidedAccessIfNeeded()
     }
 
     func requestEndFocus() {
@@ -307,6 +309,38 @@ final class FocusClockAppModel: ObservableObject {
         }
     }
 
+    private func requestGuidedAccessIfNeeded() {
+#if os(iOS)
+        guard FocusProtectionPolicy.shouldRequestGuidedAccess(
+            for: activeMode,
+            currentlyEnabled: guidedAccessEnabled
+        ) else { return }
+
+        UIAccessibility.requestGuidedAccessSession(enabled: true) { [weak self] enabled in
+            guard enabled else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.activeSession != nil else { return }
+                self.appRequestedGuidedAccess = true
+                self.refreshProtectionStatus()
+            }
+        }
+#endif
+    }
+
+    private func releaseGuidedAccessIfNeeded() {
+#if os(iOS)
+        guard FocusProtectionPolicy.shouldReleaseGuidedAccess(
+            requestedByApp: appRequestedGuidedAccess
+        ) else { return }
+        appRequestedGuidedAccess = false
+        UIAccessibility.requestGuidedAccessSession(enabled: false) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshProtectionStatus()
+            }
+        }
+#endif
+    }
+
     private func finish(status: FocusSessionStatus) {
         let endedAt = Date()
         guard let session = lifecycle.finish(at: endedAt, status: status) else { return }
@@ -318,6 +352,7 @@ final class FocusClockAppModel: ObservableObject {
         tickTask?.cancel()
         tickTask = nil
         now = endedAt
+        releaseGuidedAccessIfNeeded()
     }
 
     private static func defaultURL(_ filename: String) -> URL {
@@ -383,6 +418,7 @@ final class FocusClockAppModel: ObservableObject {
         now = restoredAt
         page = .focus
         startTicking()
+        requestGuidedAccessIfNeeded()
     }
 }
 
@@ -548,6 +584,7 @@ struct AppText {
     var notificationsHidden: String { language == .chinese ? "通知已隐藏" : "Notifications hidden" }
     var inAppLock: String { language == .chinese ? "应用内锁定" : "In-app lock" }
     var systemFocusActive: String { language == .chinese ? "系统 Focus 已开启" : "System Focus active" }
+    var guidedAccessActive: String { language == .chinese ? "引导式访问已开启" : "Guided Access active" }
     var systemCapabilityTitle: String { language == .chinese ? "系统通知控制" : "System notification control" }
     var systemCapabilityDetail: String {
         language == .chinese

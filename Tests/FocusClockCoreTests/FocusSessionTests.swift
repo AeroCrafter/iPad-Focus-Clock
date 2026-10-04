@@ -262,3 +262,12 @@ func activeFocusStoreRoundTrips() throws {
 
     #expect(try store.load() == snapshot)
 }
+
+@Test("full lock protection requests and releases Guided Access conservatively")
+func guidedAccessProtectionPolicyIsConservative() {
+    #expect(FocusProtectionPolicy.shouldRequestGuidedAccess(for: .fullLock, currentlyEnabled: false))
+    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(for: .fullLock, currentlyEnabled: true))
+    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(for: .quietMode, currentlyEnabled: false))
+    #expect(FocusProtectionPolicy.shouldReleaseGuidedAccess(requestedByApp: true))
+    #expect(!FocusProtectionPolicy.shouldReleaseGuidedAccess(requestedByApp: false))
+}
