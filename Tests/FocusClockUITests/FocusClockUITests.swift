@@ -63,4 +63,22 @@ final class FocusClockUITests: XCTestCase {
         languagePicker.tap()
         app.buttons["English"].tap()
     }
+
+    func testQuoteStudioSearchShowsApprovedMatch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["page-settings"].tap()
+        app.buttons["quote-studio"].tap()
+
+        let searchField = app.textFields["quote-search"]
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("quiet")
+
+        XCTAssertTrue(
+            app.buttons["The quiet mind sees the next step."].waitForExistence(timeout: 5)
+        )
+    }
 }

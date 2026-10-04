@@ -88,6 +88,20 @@ public enum QuoteLibrary {
         filtered(candidates, language: language).first
     }
 
+    public static func search(
+        _ query: String,
+        language: AppLanguage
+    ) -> [QuoteCandidate] {
+        let approved = filtered(candidates, language: language)
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard needle.isEmpty == false else { return approved }
+
+        return approved.filter { candidate in
+            candidate.text.localizedCaseInsensitiveContains(needle) ||
+                candidate.source?.localizedCaseInsensitiveContains(needle) == true
+        }
+    }
+
     public static func acceptsCustom(_ text: String, maximumLength: Int = 120) -> Bool {
         let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return !normalized.isEmpty &&

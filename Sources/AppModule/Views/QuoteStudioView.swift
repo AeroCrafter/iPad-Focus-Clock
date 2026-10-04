@@ -11,12 +11,17 @@ struct QuoteStudioView: View {
     @EnvironmentObject private var model: FocusClockAppModel
     @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
+    @State private var searchText = ""
     @State private var copied = false
     @State private var validationMessage: String?
 
     private var isVerifiedQuote: Bool {
-        QuoteLibrary.filtered(QuoteLibrary.candidates, language: model.settings.language)
+        QuoteLibrary.search("", language: model.settings.language)
             .contains { $0.text == draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
+    private var searchResults: [QuoteCandidate] {
+        QuoteLibrary.search(searchText, language: model.settings.language)
     }
 
     var body: some View {
@@ -85,6 +90,53 @@ struct QuoteStudioView: View {
                             .font(.caption)
                             .foregroundStyle(FocusClockTheme.coral)
                     }
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(model.text.curatedQuotes)
+                            .font(.headline)
+
+                        HStack(spacing: 10) {
+                            Image(systemName: "magnifyingglass")
+                                .foregroundStyle(FocusClockTheme.secondaryText)
+                            TextField(model.text.searchQuotes, text: $searchText)
+                                .textFieldStyle(.plain)
+                                .submitLabel(.search)
+                                .accessibilityIdentifier("quote-search")
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(height: 48)
+                        .focusGlassCard(radius: 16)
+
+                        if searchText.isEmpty == false {
+                            if searchResults.isEmpty {
+                                Text(model.text.noQuoteResults)
+                                    .font(.subheadline)
+                                    .foregroundStyle(FocusClockTheme.secondaryText)
+                            } else {
+                                ForEach(searchResults) { candidate in
+                                    Button {
+                                        draft = candidate.text
+                                        validationMessage = nil
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            Text(candidate.text)
+                                                .font(.subheadline.weight(.medium))
+                                                .multilineTextAlignment(.leading)
+                                            Spacer()
+                                            Image(systemName: "arrow.up.left")
+                                                .foregroundStyle(FocusClockTheme.accent)
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.horizontal, 14)
+                                        .frame(minHeight: 52)
+                                    }
+                                    .focusGlassButton()
+                                }
+                            }
+                        }
+                    }
+                    .padding(22)
+                    .focusGlassCard(radius: 24)
 
                     Button {
                         model.refreshQuote()

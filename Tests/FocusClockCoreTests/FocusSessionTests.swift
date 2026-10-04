@@ -140,6 +140,17 @@ func quoteFilteringRejectsUnsafeTextFormats() {
     #expect(QuoteLibrary.filtered(candidates, language: .english).isEmpty)
 }
 
+@Test("quote search only returns approved matches in the selected language")
+func quoteSearchFiltersByLanguageAndText() {
+    let englishResults = QuoteLibrary.search("quiet", language: .english)
+    let chineseResults = QuoteLibrary.search("安静", language: .chinese)
+    let missingResults = QuoteLibrary.search("does not exist", language: .english)
+
+    #expect(englishResults.allSatisfy { $0.language == .english && $0.isVerified && $0.isSafe })
+    #expect(chineseResults.allSatisfy { $0.language == .chinese && $0.isVerified && $0.isSafe })
+    #expect(missingResults.isEmpty)
+}
+
 @Test("history range returns newest matching sessions first")
 func historyRangeFiltersAndSorts() {
     let calendar = Calendar(identifier: .gregorian)

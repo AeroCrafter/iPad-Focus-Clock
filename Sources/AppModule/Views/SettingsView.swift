@@ -105,6 +105,7 @@ struct SettingsView: View {
                     }
                     .frame(minHeight: 60)
                     .focusGlassButton()
+                    .accessibilityIdentifier("quote-studio")
                 }
 
                 Button {
