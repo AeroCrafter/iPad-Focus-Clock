@@ -26,6 +26,63 @@ struct FocusHomeView: View {
             .padding(.horizontal, 32)
             .padding(.vertical, 10)
         }
+        .sheet(isPresented: Binding(
+            get: { model.showProtectionPreflight },
+            set: { model.showProtectionPreflight = $0 }
+        )) {
+            ProtectionPreflightView()
+                .environmentObject(model)
+                .presentationDetents([.height(360)])
+        }
+    }
+}
+
+private struct ProtectionPreflightView: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Label(model.text.protectionPreflightTitle, systemImage: "shield.lefthalf.filled")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(FocusClockTheme.accent)
+
+            Text(model.text.protectionPreflightDetail)
+                .font(.body)
+                .foregroundStyle(FocusClockTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                model.openProtectionGuide()
+            } label: {
+                Label(model.text.openProtectionGuide, systemImage: "gearshape")
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .focusGlassButton(prominent: true)
+            .tint(FocusClockTheme.accent)
+            .accessibilityIdentifier("open-protection-guide")
+
+            Button {
+                model.continueInAppFocus()
+            } label: {
+                Text(model.text.continueInApp)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+            }
+            .focusGlassButton()
+            .accessibilityIdentifier("continue-in-app")
+
+            Button(model.text.cancel) {
+                model.showProtectionPreflight = false
+            }
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .focusGlassButton()
+            .foregroundStyle(FocusClockTheme.secondaryText)
+            .accessibilityIdentifier("cancel-protection-preflight")
+        }
+        .padding(26)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(FocusClockTheme.pageGradient)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("protection-preflight")
     }
 }
 

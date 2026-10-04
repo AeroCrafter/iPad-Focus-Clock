@@ -54,6 +54,7 @@ final class FocusClockAppModel: ObservableObject {
     @Published private(set) var customLivePhoto: PHLivePhoto?
     @Published private(set) var activeSession: ActiveSession?
     @Published var showEndConfirmation = false
+    @Published var showProtectionPreflight = false
     @Published var historyRange: HistoryRange = .today
     @Published var analysisRange: HistoryRange = .week
     @Published var quoteText: String
@@ -166,6 +167,32 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     func startFocus() {
+        guard activeSession == nil else { return }
+        if FocusProtectionPolicy.needsUserAction(
+            for: selectedMode,
+            state: FocusProtectionPolicy.state(
+                for: selectedMode,
+                guidedAccessEnabled: guidedAccessEnabled,
+                systemFocusEnabled: systemFocusEnabled
+            )
+        ) {
+            showProtectionPreflight = true
+            return
+        }
+        beginFocus()
+    }
+
+    func continueInAppFocus() {
+        showProtectionPreflight = false
+        beginFocus()
+    }
+
+    func openProtectionGuide() {
+        showProtectionPreflight = false
+        page = .settings
+    }
+
+    private func beginFocus() {
         guard activeSession == nil else { return }
         let startedAt = Date()
         let duration = TimeInterval(selectedDurationMinutes * 60)
@@ -653,6 +680,15 @@ struct AppText {
     var fullLock: String { language == .chinese ? "完全锁定" : "Full Lock" }
     var quietMode: String { language == .chinese ? "安静模式" : "Quiet Mode" }
     var startFocus: String { language == .chinese ? "开始专注" : "Start Focus" }
+    var protectionPreflightTitle: String { language == .chinese ? "先设置系统保护" : "Set up system protection" }
+    var protectionPreflightDetail: String {
+        language == .chinese
+            ? "完全锁定需要引导式访问来防止退出 App，并需要系统 Focus 来静默通知。"
+            : "Full Lock needs Guided Access to prevent leaving the app and System Focus to silence notifications."
+    }
+    var openProtectionGuide: String { language == .chinese ? "打开保护设置" : "Open protection settings" }
+    var continueInApp: String { language == .chinese ? "仅在 App 内继续" : "Continue in app only" }
+    var cancel: String { language == .chinese ? "取消" : "Cancel" }
     var endFocus: String { language == .chinese ? "结束专注？" : "End focus?" }
     var continueFocus: String { language == .chinese ? "继续专注" : "Continue focus" }
     var endSession: String { language == .chinese ? "结束本次专注" : "End session" }

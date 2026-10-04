@@ -2,6 +2,19 @@ import XCTest
 
 @MainActor
 final class FocusClockUITests: XCTestCase {
+    func testFullLockShowsProtectionPreflightBeforeStarting() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["start-focus"].tap()
+
+        XCTAssertTrue(app.otherElements["protection-preflight"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["continue-in-app"].exists)
+        app.buttons["continue-in-app"].tap()
+        XCTAssertTrue(app.buttons["end-focus"].waitForExistence(timeout: 5))
+    }
+
     func testStartAndConfirmEndFocus() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
@@ -10,6 +23,7 @@ final class FocusClockUITests: XCTestCase {
         let startButton = app.buttons["start-focus"]
         XCTAssertTrue(startButton.waitForExistence(timeout: 5))
         startButton.tap()
+        continueIfProtectionPreflight(for: app)
 
         let exitButton = app.buttons["end-focus"]
         XCTAssertTrue(exitButton.waitForExistence(timeout: 5))
@@ -57,7 +71,7 @@ final class FocusClockUITests: XCTestCase {
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
 
-        app.buttons["start-focus"].tap()
+        startFocus(app)
 
         XCTAssertTrue(app.staticTexts["focus-session-info"].waitForExistence(timeout: 5))
     }
@@ -67,7 +81,7 @@ final class FocusClockUITests: XCTestCase {
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
 
-        app.buttons["start-focus"].tap()
+        startFocus(app)
 
         let timing = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Started ' AND label CONTAINS 'Ends ' AND NOT label CONTAINS '(start)'")
@@ -80,7 +94,7 @@ final class FocusClockUITests: XCTestCase {
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
 
-        app.buttons["start-focus"].tap()
+        startFocus(app)
 
         XCTAssertTrue(app.staticTexts["protection-state"].waitForExistence(timeout: 5))
     }
@@ -90,7 +104,7 @@ final class FocusClockUITests: XCTestCase {
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
 
-        app.buttons["start-focus"].tap()
+        startFocus(app)
         app.buttons["end-focus"].tap()
         app.buttons["end-session"].tap()
         app.buttons["page-history"].tap()
@@ -107,7 +121,7 @@ final class FocusClockUITests: XCTestCase {
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
 
-        app.buttons["start-focus"].tap()
+        startFocus(app)
         app.buttons["end-focus"].tap()
         app.buttons["end-session"].tap()
         app.buttons["page-history"].tap()
@@ -352,9 +366,11 @@ final class FocusClockUITests: XCTestCase {
 
         app.buttons["page-focus"].tap()
         app.buttons["start-focus"].tap()
-        attachScreenshot(named: "08-focus-session")
+        attachScreenshot(named: "08-protection-preflight")
+        app.buttons["continue-in-app"].tap()
+        attachScreenshot(named: "09-focus-session")
         app.buttons["end-focus"].tap()
-        attachScreenshot(named: "09-end-confirmation")
+        attachScreenshot(named: "10-end-confirmation")
     }
 
     private func attachScreenshot(named name: String) {
@@ -362,5 +378,17 @@ final class FocusClockUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    private func startFocus(_ app: XCUIApplication) {
+        app.buttons["start-focus"].tap()
+        continueIfProtectionPreflight(for: app)
+    }
+
+    private func continueIfProtectionPreflight(for app: XCUIApplication) {
+        let continueButton = app.buttons["continue-in-app"]
+        if continueButton.waitForExistence(timeout: 2) {
+            continueButton.tap()
+        }
     }
 }
