@@ -12,6 +12,12 @@ struct QuoteStudioView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
     @State private var copied = false
+    @State private var validationMessage: String?
+
+    private var isVerifiedQuote: Bool {
+        QuoteLibrary.filtered(QuoteLibrary.candidates, language: model.settings.language)
+            .contains { $0.text == draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -30,10 +36,13 @@ struct QuoteStudioView: View {
 
                         Divider().overlay(Color.white.opacity(0.12))
 
-                        Label("Attribution checked", systemImage: "checkmark.seal.fill")
+                        Label(
+                            isVerifiedQuote ? "Attribution checked" : "User edited",
+                            systemImage: isVerifiedQuote ? "checkmark.seal.fill" : "pencil"
+                        )
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(FocusClockTheme.mint)
-                        Text("This quote has been filtered before use.")
+                            .foregroundStyle(isVerifiedQuote ? FocusClockTheme.mint : FocusClockTheme.accent)
+                        Text(isVerifiedQuote ? "This quote has been filtered before use." : "Custom text will be shown exactly as you save it.")
                             .font(.caption)
                             .foregroundStyle(FocusClockTheme.secondaryText)
 
@@ -56,6 +65,11 @@ struct QuoteStudioView: View {
                         .focusGlassButton()
 
                         Button {
+                            guard QuoteLibrary.acceptsCustom(draft) else {
+                                validationMessage = "Use one line, keep it under 120 characters, and remove links."
+                                return
+                            }
+                            validationMessage = nil
                             model.replaceQuote(draft)
                             dismiss()
                         } label: {
@@ -64,6 +78,12 @@ struct QuoteStudioView: View {
                         }
                         .focusGlassButton(prominent: true)
                         .tint(FocusClockTheme.accent)
+                    }
+
+                    if let validationMessage {
+                        Text(validationMessage)
+                            .font(.caption)
+                            .foregroundStyle(FocusClockTheme.coral)
                     }
 
                     Button {
