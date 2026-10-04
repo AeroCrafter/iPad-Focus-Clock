@@ -557,7 +557,7 @@ struct AppText {
 
     func completionRateValue(_ value: Double) -> String {
         let percentage = Int((value * 100).rounded())
-        return language == .chinese ? "完成率 (percentage)%" : "(percentage)% complete"
+        return language == .chinese ? "完成率 \(percentage)%" : "\(percentage)% complete"
     }
 
     func modeTitle(_ mode: FocusMode) -> String {
@@ -613,7 +613,7 @@ struct AppText {
         formatter.dateFormat = "HH:mm"
         let start = formatter.string(from: startedAt)
         let end = formatter.string(from: endingAt)
-        return language == .chinese ? "开始 (start) · 结束 (end)" : "Started (start) · Ends (end)"
+        return language == .chinese ? "开始 \(start) · 结束 \(end)" : "Started \(start) · Ends \(end)"
     }
     var notificationsHidden: String { language == .chinese ? "通知已隐藏" : "Notifications hidden" }
     var inAppLock: String { language == .chinese ? "应用内锁定" : "In-app lock" }

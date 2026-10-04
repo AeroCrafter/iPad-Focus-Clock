@@ -62,6 +62,19 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["focus-session-info"].waitForExistence(timeout: 5))
     }
 
+    func testFocusSessionShowsResolvedSessionTiming() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["start-focus"].tap()
+
+        let timing = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Started ' AND label CONTAINS 'Ends ' AND NOT label CONTAINS '(start)'")
+        ).firstMatch
+        XCTAssertTrue(timing.waitForExistence(timeout: 5))
+    }
+
     func testFocusSessionShowsProtectionState() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
@@ -89,6 +102,20 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["session-detail"].waitForExistence(timeout: 5))
     }
 
+    func testHistoryRowShowsTimeAndDuration() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["start-focus"].tap()
+        app.buttons["end-focus"].tap()
+        app.buttons["end-session"].tap()
+        app.buttons["page-history"].tap()
+
+        XCTAssertTrue(app.staticTexts["history-session-time"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["history-session-duration"].waitForExistence(timeout: 5))
+    }
+
     func testDashboardPagesAreReachable() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
@@ -106,6 +133,16 @@ final class FocusClockUITests: XCTestCase {
             pageButton.tap()
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
         }
+    }
+
+    func testAnalysisShowsNumericCompletionRate() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["page-analysis"].tap()
+
+        XCTAssertTrue(app.staticTexts["0% complete"].waitForExistence(timeout: 5))
     }
 
     func testLanguagePreferenceUpdatesDashboard() {
@@ -173,5 +210,35 @@ final class FocusClockUITests: XCTestCase {
         searchField.typeText("calm")
 
         XCTAssertTrue(app.buttons["ai-quote-search"].waitForExistence(timeout: 5))
+    }
+
+    func testCaptureDesignSurfaces() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        attachScreenshot(named: "01-focus-home")
+
+        app.buttons["page-history"].tap()
+        attachScreenshot(named: "02-history")
+
+        app.buttons["page-analysis"].tap()
+        attachScreenshot(named: "03-analysis")
+
+        app.buttons["page-settings"].tap()
+        attachScreenshot(named: "04-settings")
+
+        app.buttons["page-focus"].tap()
+        app.buttons["start-focus"].tap()
+        attachScreenshot(named: "05-focus-session")
+        app.buttons["end-focus"].tap()
+        attachScreenshot(named: "06-end-confirmation")
+    }
+
+    private func attachScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }

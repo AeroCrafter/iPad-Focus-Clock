@@ -88,13 +88,17 @@ private struct FocusSessionRow: View {
                 Text(timeString(session.startedAt))
                     .font(.system(size: 22, weight: .medium, design: .rounded))
                     .monospacedDigit()
+                    .foregroundStyle(Color.white.opacity(0.88))
                     .frame(width: 82, alignment: .leading)
+                    .accessibilityIdentifier("history-session-time")
 
                 Divider().frame(height: 28)
 
                 Text(durationString(session.elapsedDuration))
                     .font(.body.weight(.medium))
+                    .foregroundStyle(Color.white.opacity(0.82))
                     .frame(width: 78, alignment: .leading)
+                    .accessibilityIdentifier("history-session-duration")
 
                 Label(model.text.modeTitle(session.mode), systemImage: session.mode == .fullLock ? "lock.fill" : "moon.fill")
                     .foregroundStyle(FocusClockTheme.secondaryText)
