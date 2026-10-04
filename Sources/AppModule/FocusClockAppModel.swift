@@ -179,6 +179,21 @@ final class FocusClockAppModel: ObservableObject {
         hasCustomBackground ? text.customBackground : text.backgroundTitle(settings.background)
     }
 
+    var savedQuoteCandidate: QuoteCandidate? {
+        guard settings.customQuoteIsVerified,
+              let quote = settings.customQuote,
+              let source = settings.customQuoteSource else {
+            return nil
+        }
+        return QuoteCandidate(
+            text: quote,
+            source: source,
+            language: settings.language,
+            isVerified: true,
+            isSafe: true
+        )
+    }
+
     func startFocus() {
         guard activeSession == nil else { return }
         if FocusProtectionPolicy.needsUserAction(
@@ -301,6 +316,8 @@ final class FocusClockAppModel: ObservableObject {
         let next = candidates.first { $0.text != quoteText } ?? candidates[0]
         quoteText = next.text
         settings.customQuote = next.text
+        settings.customQuoteSource = next.source
+        settings.customQuoteIsVerified = true
         saveSettings()
     }
 
@@ -330,10 +347,23 @@ final class FocusClockAppModel: ObservableObject {
         return await FocusClockIntelligence.generateQuoteDraft(language: settings.language, query: query)
     }
 
-    func replaceQuote(_ value: String) {
-        guard QuoteLibrary.acceptsCustom(value) else { return }
-        quoteText = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    func replaceQuote(_ value: String, candidate: QuoteCandidate? = nil) {
+        let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard QuoteLibrary.acceptsCustom(normalized) else { return }
+        quoteText = normalized
         settings.customQuote = quoteText
+        if let candidate,
+           let approved = QuoteLibrary.approvedCandidate(
+               matching: normalized,
+               among: [candidate],
+               language: settings.language
+           ) {
+            settings.customQuoteSource = approved.source
+            settings.customQuoteIsVerified = true
+        } else {
+            settings.customQuoteSource = nil
+            settings.customQuoteIsVerified = false
+        }
         saveSettings()
     }
 

@@ -65,6 +65,8 @@ public struct FocusSettings: Codable, Equatable, Sendable {
     public var motionEnabled: Bool
     public var customQuote: String?
     public var customLivePhotoAssetIdentifier: String?
+    public var customQuoteSource: String?
+    public var customQuoteIsVerified: Bool
 
     public init(
         language: AppLanguage = .english,
@@ -75,7 +77,9 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         aiSuggestions: Bool = true,
         motionEnabled: Bool = true,
         customQuote: String? = nil,
-        customLivePhotoAssetIdentifier: String? = nil
+        customLivePhotoAssetIdentifier: String? = nil,
+        customQuoteSource: String? = nil,
+        customQuoteIsVerified: Bool = false
     ) {
         self.language = language
         self.defaultDurationMinutes = FocusDurationPolicy.normalized(defaultDurationMinutes)
@@ -86,6 +90,8 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         self.motionEnabled = motionEnabled
         self.customQuote = customQuote
         self.customLivePhotoAssetIdentifier = customLivePhotoAssetIdentifier
+        self.customQuoteSource = customQuoteSource
+        self.customQuoteIsVerified = customQuoteIsVerified
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -98,6 +104,8 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         case motionEnabled
         case customQuote
         case customLivePhotoAssetIdentifier
+        case customQuoteSource
+        case customQuoteIsVerified
     }
 
     public init(from decoder: Decoder) throws {
@@ -112,7 +120,9 @@ public struct FocusSettings: Codable, Equatable, Sendable {
             aiSuggestions: try container.decodeIfPresent(Bool.self, forKey: .aiSuggestions) ?? defaults.aiSuggestions,
             motionEnabled: try container.decodeIfPresent(Bool.self, forKey: .motionEnabled) ?? defaults.motionEnabled,
             customQuote: try container.decodeIfPresent(String.self, forKey: .customQuote),
-            customLivePhotoAssetIdentifier: try container.decodeIfPresent(String.self, forKey: .customLivePhotoAssetIdentifier)
+            customLivePhotoAssetIdentifier: try container.decodeIfPresent(String.self, forKey: .customLivePhotoAssetIdentifier),
+            customQuoteSource: try container.decodeIfPresent(String.self, forKey: .customQuoteSource),
+            customQuoteIsVerified: try container.decodeIfPresent(Bool.self, forKey: .customQuoteIsVerified) ?? defaults.customQuoteIsVerified
         )
     }
 }

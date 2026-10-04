@@ -205,12 +205,17 @@ func settingsStoreRoundTripsPreferences() throws {
         aiSuggestions: false,
         motionEnabled: false,
         customQuote: "专注来自一次安静的选择。",
-        customLivePhotoAssetIdentifier: "asset-id"
+        customLivePhotoAssetIdentifier: "asset-id",
+        customQuoteSource: "Focus Clock editorial",
+        customQuoteIsVerified: true
     )
     let store = FocusSettingsStore(fileURL: url)
     try store.save(settings)
 
-    #expect(try store.load() == settings)
+    let loaded = try store.load()
+    #expect(loaded == settings)
+    #expect(loaded.customQuoteSource == "Focus Clock editorial")
+    #expect(loaded.customQuoteIsVerified)
 }
 
 @Test("settings decoding normalizes out-of-range custom durations")

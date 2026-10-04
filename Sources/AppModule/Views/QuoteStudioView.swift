@@ -20,10 +20,24 @@ struct QuoteStudioView: View {
     private let quoteSearchClient = QuoteSearchClient()
 
     private var approvedCandidate: QuoteCandidate? {
-        let candidates = selectedCandidate.map { [$0] } ?? QuoteLibrary.candidates
+        let normalized = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let selectedCandidate, selectedCandidate.text == normalized {
+            return QuoteLibrary.approvedCandidate(
+                matching: normalized,
+                among: [selectedCandidate],
+                language: model.settings.language
+            )
+        }
+        if let savedCandidate = model.savedQuoteCandidate, savedCandidate.text == normalized {
+            return QuoteLibrary.approvedCandidate(
+                matching: normalized,
+                among: [savedCandidate],
+                language: model.settings.language
+            )
+        }
         return QuoteLibrary.approvedCandidate(
             matching: draft,
-            among: candidates,
+            among: QuoteLibrary.candidates,
             language: model.settings.language
         )
     }
@@ -113,7 +127,7 @@ struct QuoteStudioView: View {
                                 return
                             }
                             validationMessage = nil
-                            model.replaceQuote(draft)
+                            model.replaceQuote(draft, candidate: approvedCandidate)
                             dismiss()
                         } label: {
                             Label(model.text.saveEdit, systemImage: "checkmark")
@@ -277,7 +291,7 @@ struct QuoteStudioView: View {
         }
         .onAppear {
             draft = model.quoteText
-            selectedCandidate = QuoteLibrary.approvedCandidate(
+            selectedCandidate = model.savedQuoteCandidate ?? QuoteLibrary.approvedCandidate(
                 matching: draft,
                 among: QuoteLibrary.candidates,
                 language: model.settings.language
