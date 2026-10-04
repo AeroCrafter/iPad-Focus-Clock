@@ -126,7 +126,7 @@ private struct LockModeButton: View {
                     Text(mode == .fullLock ? model.text.fullLock : model.text.quietMode)
                         .font(.subheadline.weight(.semibold))
                     Text(mode == .fullLock
-                         ? (model.settings.language == .chinese ? "隐藏通知" : "Hide notifications")
+                         ? model.text.inAppLock
                          : (model.settings.language == .chinese ? "保持安静" : "Keep it quiet"))
                         .font(.caption)
                         .foregroundStyle(FocusClockTheme.secondaryText)

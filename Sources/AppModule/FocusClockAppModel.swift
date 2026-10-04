@@ -323,6 +323,13 @@ struct AppText {
     }
     var stayPresent: String { language == .chinese ? "保持当下。" : "Stay present." }
     var notificationsHidden: String { language == .chinese ? "通知已隐藏" : "Notifications hidden" }
+    var inAppLock: String { language == .chinese ? "应用内锁定" : "In-app lock" }
+    var systemCapabilityTitle: String { language == .chinese ? "系统通知控制" : "System notification control" }
+    var systemCapabilityDetail: String {
+        language == .chinese
+            ? "普通 App 不能直接锁定 iPad 或全局关闭通知；请在系统设置中配合专注模式使用。"
+            : "A regular app cannot lock the iPad or silence every notification. Pair this mode with a system Focus mode."
+    }
     var focusActivity: String { language == .chinese ? "专注活跃度" : "Focus activity" }
     var aiInsight: String { language == .chinese ? "AI 洞察" : "AI insight" }
 }

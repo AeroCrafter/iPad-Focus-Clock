@@ -59,19 +59,49 @@ struct AnalysisView: View {
     }
 }
 
+private struct ChartBucket {
+    let start: Date
+    let end: Date
+    let label: String
+}
+
 private struct FocusBarChart: View {
     @EnvironmentObject private var model: FocusClockAppModel
     let sessions: [FocusSession]
     let range: HistoryRange
     let now: Date
 
-    var values: [Int] {
+    private var buckets: [ChartBucket] {
         let calendar = Calendar.current
-        let end = calendar.startOfDay(for: now)
-        return (0..<7).map { offset in
-            let day = calendar.date(byAdding: .day, value: offset - 6, to: end) ?? end
-            let next = calendar.date(byAdding: .day, value: 1, to: day) ?? day
-            return sessions.filter { $0.startedAt >= day && $0.startedAt < next }
+        let today = calendar.startOfDay(for: now)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? now
+
+        switch range {
+        case .month:
+            return (0..<4).map { index in
+                let end = calendar.date(byAdding: .day, value: -7 * (3 - index), to: tomorrow) ?? tomorrow
+                let start = calendar.date(byAdding: .day, value: -7, to: end) ?? end
+                return ChartBucket(start: start, end: end, label: "W\(index + 1)")
+            }
+        case .year:
+            let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
+            return (0..<12).map { index in
+                let start = calendar.date(byAdding: .month, value: index - 11, to: monthStart) ?? monthStart
+                let end = calendar.date(byAdding: .month, value: 1, to: start) ?? start
+                return ChartBucket(start: start, end: end, label: monthLabel(start))
+            }
+        default:
+            return (0..<7).map { index in
+                let start = calendar.date(byAdding: .day, value: index - 6, to: today) ?? today
+                let end = calendar.date(byAdding: .day, value: 1, to: start) ?? tomorrow
+                return ChartBucket(start: start, end: end, label: ["M", "T", "W", "T", "F", "S", "S"][index])
+            }
+        }
+    }
+
+    private var values: [Int] {
+        buckets.map { bucket in
+            sessions.filter { $0.startedAt >= bucket.start && $0.startedAt < bucket.end }
                 .reduce(0) { $0 + Int($1.elapsedDuration) / 60 }
         }
     }
@@ -82,20 +112,20 @@ private struct FocusBarChart: View {
                 Text(model.text.focusTime)
                     .font(.headline)
                 Spacer()
-                Text("min")
+                Text(model.settings.language == .chinese ? "分钟" : "min")
                     .font(.caption)
                     .foregroundStyle(FocusClockTheme.secondaryText)
             }
 
             GeometryReader { proxy in
                 let maxValue = max(values.max() ?? 0, 1)
-                HStack(alignment: .bottom, spacing: 16) {
+                HStack(alignment: .bottom, spacing: 12) {
                     ForEach(Array(values.enumerated()), id: \.offset) { index, value in
                         VStack(spacing: 8) {
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .fill(FocusClockTheme.accent.opacity(value == 0 ? 0.18 : 0.88))
                                 .frame(height: max(8, proxy.size.height * CGFloat(value) / CGFloat(maxValue)))
-                            Text(dayLabel(index))
+                            Text(buckets[index].label)
                                 .font(.caption)
                                 .foregroundStyle(FocusClockTheme.secondaryText)
                         }
@@ -110,9 +140,10 @@ private struct FocusBarChart: View {
         .focusGlassCard(radius: 26)
     }
 
-    private func dayLabel(_ index: Int) -> String {
-        let labels = ["M", "T", "W", "T", "F", "S", "S"]
-        return labels[index]
+    private func monthLabel(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("MMM")
+        return formatter.string(from: date)
     }
 }
 

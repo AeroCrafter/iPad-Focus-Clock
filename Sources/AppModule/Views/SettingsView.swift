@@ -66,6 +66,21 @@ struct SettingsView: View {
                     ))
                 }
 
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(FocusClockTheme.accent)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(model.text.systemCapabilityTitle)
+                            .font(.subheadline.weight(.semibold))
+                        Text(model.text.systemCapabilityDetail)
+                            .font(.caption)
+                            .foregroundStyle(FocusClockTheme.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(18)
+                .focusGlassCard(radius: 20)
+
                 SettingsGroup(title: model.settings.language == .chinese ? "智能能力" : "Intelligence") {
                     SettingsToggleRow(symbol: "sparkles", title: model.settings.language == .chinese ? "AI 建议" : "AI suggestions", isOn: Binding(
                         get: { model.settings.aiSuggestions },
