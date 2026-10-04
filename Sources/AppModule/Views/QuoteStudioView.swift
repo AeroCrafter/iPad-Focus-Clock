@@ -16,17 +16,24 @@ struct QuoteStudioView: View {
     @State private var validationMessage: String?
     @State private var remoteResults: [QuoteCandidate] = []
     @State private var remoteSearchTask: Task<Void, Never>?
+    @State private var selectedCandidate: QuoteCandidate?
     private let quoteSearchClient = QuoteSearchClient()
 
+    private var approvedCandidate: QuoteCandidate? {
+        let candidates = selectedCandidate.map { [$0] } ?? QuoteLibrary.candidates
+        return QuoteLibrary.approvedCandidate(
+            matching: draft,
+            among: candidates,
+            language: model.settings.language
+        )
+    }
+
     private var isVerifiedQuote: Bool {
-        QuoteLibrary.search("", language: model.settings.language)
-            .contains { $0.text == draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+        approvedCandidate != nil
     }
 
     private var approvedSource: String? {
-        QuoteLibrary.search("", language: model.settings.language)
-            .first { $0.text == draft.trimmingCharacters(in: .whitespacesAndNewlines) }?
-            .source
+        approvedCandidate?.source
     }
 
     private var searchResults: [QuoteCandidate] {
@@ -49,6 +56,13 @@ struct QuoteStudioView: View {
                             .foregroundStyle(.white)
                             .scrollContentBackground(.hidden)
                             .frame(minHeight: 150)
+                            .onChange(of: draft) { _, value in
+                                guard let selectedCandidate,
+                                      selectedCandidate.text != value.trimmingCharacters(in: .whitespacesAndNewlines) else {
+                                    return
+                                }
+                                self.selectedCandidate = nil
+                            }
 
                         Divider().overlay(Color.white.opacity(0.12))
 
@@ -155,6 +169,7 @@ struct QuoteStudioView: View {
                             } else {
                                 ForEach(searchResults) { candidate in
                                     Button {
+                                        selectedCandidate = candidate
                                         draft = candidate.text
                                         validationMessage = nil
                                     } label: {
@@ -185,6 +200,7 @@ struct QuoteStudioView: View {
                             Button {
                                 Task {
                                     if let generated = await model.generateAIQuoteDraft(query: searchText) {
+                                        selectedCandidate = nil
                                         draft = generated
                                         validationMessage = model.text.aiDraftReview
                                     } else {
@@ -208,6 +224,11 @@ struct QuoteStudioView: View {
                     Button {
                         model.refreshQuote()
                         draft = model.quoteText
+                        selectedCandidate = QuoteLibrary.approvedCandidate(
+                            matching: draft,
+                            among: QuoteLibrary.candidates,
+                            language: model.settings.language
+                        )
                     } label: {
                         Label(model.text.refreshSuggestions, systemImage: "arrow.clockwise")
                             .frame(maxWidth: .infinity, minHeight: 52)
@@ -217,6 +238,7 @@ struct QuoteStudioView: View {
                     Button {
                         Task {
                             if let generated = await model.generateAIQuoteDraft() {
+                                selectedCandidate = nil
                                 draft = generated
                                 validationMessage = model.text.aiDraftReview
                             } else {
@@ -253,7 +275,14 @@ struct QuoteStudioView: View {
                 }
             }
         }
-        .onAppear { draft = model.quoteText }
+        .onAppear {
+            draft = model.quoteText
+            selectedCandidate = QuoteLibrary.approvedCandidate(
+                matching: draft,
+                among: QuoteLibrary.candidates,
+                language: model.settings.language
+            )
+        }
         .onDisappear { remoteSearchTask?.cancel() }
     }
 

@@ -310,6 +310,39 @@ func remoteQuotePayloadFiltersCandidates() throws {
     #expect(response.approved(for: .english) == [approved])
 }
 
+@Test("approved quote selection preserves verified provenance")
+func approvedQuoteSelectionPreservesProvenance() {
+    let approved = QuoteCandidate(
+        text: "Return to the next step.",
+        source: "Verified source",
+        language: .english,
+        isVerified: true,
+        isSafe: true
+    )
+    let unsafe = QuoteCandidate(
+        text: "Read https://example.com",
+        source: "Verified source",
+        language: .english,
+        isVerified: true,
+        isSafe: true
+    )
+
+    #expect(
+        QuoteLibrary.approvedCandidate(
+            matching: approved.text,
+            among: [approved, unsafe],
+            language: .english
+        ) == approved
+    )
+    #expect(
+        QuoteLibrary.approvedCandidate(
+            matching: unsafe.text,
+            among: [approved, unsafe],
+            language: .english
+        ) == nil
+    )
+}
+
 @Test("quote search queries are trimmed and bounded")
 func quoteSearchQueriesAreNormalized() {
     let query = "  " + String(repeating: "calm ", count: 30)

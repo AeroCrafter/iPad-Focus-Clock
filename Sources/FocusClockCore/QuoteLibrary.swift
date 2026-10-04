@@ -127,6 +127,15 @@ public enum QuoteLibrary {
         }
     }
 
+    public static func approvedCandidate(
+        matching text: String,
+        among candidates: [QuoteCandidate],
+        language: AppLanguage
+    ) -> QuoteCandidate? {
+        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return filtered(candidates, language: language).first { $0.text == normalized }
+    }
+
     public static func acceptsCustom(_ text: String, maximumLength: Int = 120) -> Bool {
         let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let lowercased = normalized.lowercased()
