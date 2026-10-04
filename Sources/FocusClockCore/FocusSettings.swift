@@ -66,4 +66,32 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         self.customQuote = customQuote
         self.customLivePhotoAssetIdentifier = customLivePhotoAssetIdentifier
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case language
+        case defaultDurationMinutes
+        case defaultMode
+        case background
+        case keepScreenAwake
+        case aiSuggestions
+        case motionEnabled
+        case customQuote
+        case customLivePhotoAssetIdentifier
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = FocusSettings()
+        self.init(
+            language: try container.decodeIfPresent(AppLanguage.self, forKey: .language) ?? defaults.language,
+            defaultDurationMinutes: try container.decodeIfPresent(Int.self, forKey: .defaultDurationMinutes) ?? defaults.defaultDurationMinutes,
+            defaultMode: try container.decodeIfPresent(FocusMode.self, forKey: .defaultMode) ?? defaults.defaultMode,
+            background: try container.decodeIfPresent(FocusBackground.self, forKey: .background) ?? defaults.background,
+            keepScreenAwake: try container.decodeIfPresent(Bool.self, forKey: .keepScreenAwake) ?? defaults.keepScreenAwake,
+            aiSuggestions: try container.decodeIfPresent(Bool.self, forKey: .aiSuggestions) ?? defaults.aiSuggestions,
+            motionEnabled: try container.decodeIfPresent(Bool.self, forKey: .motionEnabled) ?? defaults.motionEnabled,
+            customQuote: try container.decodeIfPresent(String.self, forKey: .customQuote),
+            customLivePhotoAssetIdentifier: try container.decodeIfPresent(String.self, forKey: .customLivePhotoAssetIdentifier)
+        )
+    }
 }

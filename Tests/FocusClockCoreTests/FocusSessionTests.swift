@@ -164,6 +164,15 @@ func settingsStoreRoundTripsPreferences() throws {
     #expect(try store.load() == settings)
 }
 
+@Test("settings decoding normalizes out-of-range custom durations")
+func settingsDecodingNormalizesDuration() throws {
+    let data = Data(#"{"language":"english","defaultDurationMinutes":183,"defaultMode":"fullLock","background":"coast","keepScreenAwake":true,"aiSuggestions":true,"motionEnabled":true,"customQuote":null,"customLivePhotoAssetIdentifier":null}"#.utf8)
+
+    let settings = try JSONDecoder().decode(FocusSettings.self, from: data)
+
+    #expect(settings.defaultDurationMinutes == 180)
+}
+
 @Test("custom quote validation rejects empty, multiline, and linked text")
 func customQuoteValidationIsStrict() {
     #expect(QuoteLibrary.acceptsCustom("A quiet next step.") == true)
