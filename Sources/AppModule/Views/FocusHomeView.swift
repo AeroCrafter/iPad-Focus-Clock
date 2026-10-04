@@ -91,17 +91,17 @@ private struct DurationPicker: View {
                         Text("\(duration)")
                             .font(.system(size: 24, weight: .semibold, design: .rounded))
                             .monospacedDigit()
-                        if duration == 50 {
-                            Text(model.settings.language == .chinese ? "分钟" : "min")
-                                .font(.caption)
-                                .foregroundStyle(FocusClockTheme.secondaryText)
-                        }
+                        Text(model.text.minuteShort)
+                            .font(.caption)
+                            .foregroundStyle(FocusClockTheme.secondaryText)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 68)
                 }
                 .focusGlassButton()
                 .tint(model.selectedDurationMinutes == duration ? FocusClockTheme.accent : .clear)
+                .accessibilityIdentifier("duration-\(duration)")
+                .accessibilityLabel(model.text.minuteValue(duration))
             }
         }
         .padding(6)

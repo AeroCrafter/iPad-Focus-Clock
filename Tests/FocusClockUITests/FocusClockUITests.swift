@@ -22,6 +22,16 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.buttons["start-focus"].waitForExistence(timeout: 5))
     }
 
+    func testDurationChoicesAreVisible() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        for duration in [25, 50, 90] {
+            XCTAssertTrue(app.buttons["duration-\(duration)"].waitForExistence(timeout: 5))
+        }
+    }
+
     func testDashboardPagesAreReachable() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
