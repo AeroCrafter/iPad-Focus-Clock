@@ -140,6 +140,18 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No focus sessions yet"].waitForExistence(timeout: 5))
     }
 
+    func testUITestFixtureShowsHistoryAndAnalysisData() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset", "--ui-test-fixture"]
+        app.launch()
+
+        app.buttons["page-history"].tap()
+        XCTAssertTrue(app.buttons["history-session"].waitForExistence(timeout: 5))
+
+        app.buttons["page-analysis"].tap()
+        XCTAssertTrue(app.staticTexts["100% complete"].waitForExistence(timeout: 5))
+    }
+
     func testDashboardPagesAreReachable() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
@@ -281,7 +293,7 @@ final class FocusClockUITests: XCTestCase {
 
     func testCaptureDesignSurfaces() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-reset"]
+        app.launchArguments = ["--ui-test-reset", "--ui-test-fixture"]
         app.launch()
 
         attachScreenshot(named: "01-focus-home")

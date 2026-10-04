@@ -87,6 +87,9 @@ final class FocusClockAppModel: ObservableObject {
             try? settingsStore.save(FocusSettings())
             try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
         }
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-fixture") {
+            try? sessionStore.save(Self.uiTestFixtureSessions(now: Date()))
+        }
 
         let loadedSettings = (try? settingsStore.load()) ?? FocusSettings()
         settings = loadedSettings
@@ -378,6 +381,41 @@ final class FocusClockAppModel: ObservableObject {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("FocusClock", isDirectory: true)
         return directory.appendingPathComponent(filename)
+    }
+
+    private static func uiTestFixtureSessions(now: Date) -> [FocusSession] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+
+        func date(daysAgo: Int, hour: Int, minute: Int) -> Date {
+            let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today
+            return day.addingTimeInterval(TimeInterval(hour * 3600 + minute * 60))
+        }
+
+        func session(
+            startedAt: Date,
+            duration: TimeInterval,
+            elapsed: TimeInterval,
+            mode: FocusMode,
+            status: FocusSessionStatus
+        ) -> FocusSession {
+            return FocusSession(
+                startedAt: startedAt,
+                endedAt: startedAt.addingTimeInterval(elapsed),
+                plannedDuration: duration,
+                elapsedDuration: elapsed,
+                mode: mode,
+                status: status,
+                quote: QuoteLibrary.suggestion(for: .english)?.text
+            )
+        }
+
+        return [
+            session(startedAt: date(daysAgo: 0, hour: 9, minute: 15), duration: 25 * 60, elapsed: 25 * 60, mode: .fullLock, status: .completed),
+            session(startedAt: date(daysAgo: 0, hour: 11, minute: 10), duration: 50 * 60, elapsed: 11 * 60, mode: .quietMode, status: .interrupted),
+            session(startedAt: date(daysAgo: 2, hour: 10, minute: 0), duration: 50 * 60, elapsed: 50 * 60, mode: .quietMode, status: .completed),
+            session(startedAt: date(daysAgo: 5, hour: 15, minute: 30), duration: 90 * 60, elapsed: 90 * 60, mode: .fullLock, status: .completed)
+        ]
     }
 
     private func restoreLivePhoto(identifier: String) {
