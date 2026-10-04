@@ -228,6 +228,7 @@ struct QuoteStudioView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.text.done) { dismiss() }
+                        .focusGlassButton()
                 }
             }
         }

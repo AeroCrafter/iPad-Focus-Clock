@@ -259,6 +259,7 @@ private struct FocusProtectionGuideView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.text.systemProtectionDone) { dismiss() }
+                        .focusGlassButton()
                 }
             }
             .onAppear { model.refreshProtectionStatus() }

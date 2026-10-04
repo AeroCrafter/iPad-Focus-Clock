@@ -45,6 +45,7 @@ struct BackgroundPickerView: View {
                                  : model.text.customPhotoSelected)
                             Spacer()
                             Button(model.text.remove) { model.clearCustomBackground() }
+                                .focusGlassButton()
                                 .foregroundStyle(FocusClockTheme.coral)
                         }
                         .font(.subheadline)
@@ -106,6 +107,7 @@ struct BackgroundPickerView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.text.done) { dismiss() }
+                        .focusGlassButton()
                 }
             }
         }
