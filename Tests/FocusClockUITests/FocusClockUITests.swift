@@ -11,6 +11,11 @@ final class FocusClockUITests: XCTestCase {
 
         XCTAssertTrue(app.otherElements["protection-preflight"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["continue-in-app"].exists)
+        app.buttons["open-protection-guide"].tap()
+        XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+
+        app.buttons["start-focus"].tap()
         app.buttons["continue-in-app"].tap()
         XCTAssertTrue(app.buttons["end-focus"].waitForExistence(timeout: 5))
     }

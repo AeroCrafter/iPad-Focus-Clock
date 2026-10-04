@@ -9,7 +9,6 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showQuoteStudio = false
     @State private var showBackgroundPicker = false
-    @State private var showProtectionGuide = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -91,7 +90,7 @@ struct SettingsView: View {
                 SystemProtectionCard(
                     guidedAccessEnabled: model.guidedAccessEnabled,
                     systemFocusEnabled: model.systemFocusEnabled,
-                    onOpen: { showProtectionGuide = true }
+                    onOpen: { model.showProtectionGuide = true }
                 )
 
                 SettingsGroup(title: model.text.intelligence) {
@@ -142,7 +141,10 @@ struct SettingsView: View {
                 .environmentObject(model)
                 .presentationDetents([.large])
         }
-        .sheet(isPresented: $showProtectionGuide) {
+        .sheet(isPresented: Binding(
+            get: { model.showProtectionGuide },
+            set: { model.showProtectionGuide = $0 }
+        )) {
             FocusProtectionGuideView()
                 .environmentObject(model)
                 .presentationDetents([.large])
@@ -202,7 +204,7 @@ private struct SystemProtectionCard: View {
     }
 }
 
-private struct FocusProtectionGuideView: View {
+struct FocusProtectionGuideView: View {
     @EnvironmentObject private var model: FocusClockAppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase

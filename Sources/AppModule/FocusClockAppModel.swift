@@ -55,6 +55,7 @@ final class FocusClockAppModel: ObservableObject {
     @Published private(set) var activeSession: ActiveSession?
     @Published var showEndConfirmation = false
     @Published var showProtectionPreflight = false
+    @Published var showProtectionGuide = false
     @Published var historyRange: HistoryRange = .today
     @Published var analysisRange: HistoryRange = .week
     @Published var quoteText: String
@@ -189,7 +190,7 @@ final class FocusClockAppModel: ObservableObject {
 
     func openProtectionGuide() {
         showProtectionPreflight = false
-        page = .settings
+        showProtectionGuide = true
     }
 
     private func beginFocus() {

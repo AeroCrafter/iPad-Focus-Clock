@@ -34,6 +34,14 @@ struct FocusHomeView: View {
                 .environmentObject(model)
                 .presentationDetents([.height(360)])
         }
+        .sheet(isPresented: Binding(
+            get: { model.showProtectionGuide },
+            set: { model.showProtectionGuide = $0 }
+        )) {
+            FocusProtectionGuideView()
+                .environmentObject(model)
+                .presentationDetents([.large])
+        }
     }
 }
 
