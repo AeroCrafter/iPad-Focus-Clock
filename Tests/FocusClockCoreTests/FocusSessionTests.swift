@@ -343,6 +343,13 @@ func approvedQuoteSelectionPreservesProvenance() {
     )
 }
 
+@Test("quote search endpoint requires HTTPS")
+func quoteSearchEndpointRequiresHTTPS() {
+    #expect(QuoteSearchEndpointPolicy.allows(URL(string: "https://quotes.example/search")!))
+    #expect(!QuoteSearchEndpointPolicy.allows(URL(string: "http://quotes.example/search")!))
+    #expect(!QuoteSearchEndpointPolicy.allows(URL(string: "file:///tmp/quotes.json")!))
+}
+
 @Test("quote search queries are trimmed and bounded")
 func quoteSearchQueriesAreNormalized() {
     let query = "  " + String(repeating: "calm ", count: 30)

@@ -130,7 +130,7 @@ actor QuoteSearchClient {
     }
 
     func search(query: String, language: AppLanguage) async -> [QuoteCandidate] {
-        guard let endpoint else { return [] }
+        guard let endpoint, QuoteSearchEndpointPolicy.allows(endpoint) else { return [] }
         let normalizedQuery = QuoteSearchPolicy.normalized(query)
         guard QuoteSearchPolicy.shouldSearch(normalizedQuery) else { return [] }
 

@@ -63,6 +63,12 @@ public enum QuoteSearchPolicy {
     }
 }
 
+public enum QuoteSearchEndpointPolicy {
+    public static func allows(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https" && url.host?.isEmpty == false
+    }
+}
+
 public enum QuoteLibrary {
     public static let candidates: [QuoteCandidate] = [
         QuoteCandidate(
