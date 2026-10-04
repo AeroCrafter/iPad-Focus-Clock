@@ -27,7 +27,7 @@ xcodebuild -scheme FocusClock -destination 'generic/platform=iOS Simulator' buil
 xcodebuild -project FocusClock.xcodeproj -scheme FocusClock -destination 'generic/platform=iOS Simulator' test
 ```
 
-The simulator scheme currently covers 28 Core tests and 26 UI tests. The visual regression test stores named screenshots for the dashboard, History, Analysis, Settings, Quote Studio, Background picker, System protection guide, protection preflight, focus session, and termination confirmation in the Xcode result bundle.
+The simulator scheme currently covers 28 Core tests and 27 UI tests. The visual regression test stores named screenshots for the dashboard, History, Analysis, Settings, Quote Studio, Background picker, System protection guide, protection preflight, focus session, and termination confirmation in the Xcode result bundle.
 
 Open `FocusClock.xcodeproj` for the installable iPad App target. The SwiftPM package remains the fast core-test entry point; the Xcode project owns app signing, resources, and device deployment. For a physical iPad, sign in to Xcode Accounts, enable automatic signing for `com.derek.FocusClock`, and then run the `FocusClock` scheme on the connected device.
 

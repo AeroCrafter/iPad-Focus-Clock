@@ -152,7 +152,7 @@ private struct DurationPicker: View {
         HStack(spacing: 8) {
             ForEach([25, 50, 90], id: \.self) { duration in
                 Button {
-                    model.selectedDurationMinutes = duration
+                    model.updateSettings { $0.defaultDurationMinutes = duration }
                 } label: {
                     VStack(spacing: 3) {
                         Text("\(duration)")
@@ -182,7 +182,7 @@ private struct DurationPicker: View {
         Menu {
             ForEach(FocusDurationPolicy.options, id: \.self) { duration in
                 Button(model.text.minuteValue(duration)) {
-                    model.selectedDurationMinutes = duration
+                    model.updateSettings { $0.defaultDurationMinutes = duration }
                 }
             }
         } label: {
@@ -202,7 +202,7 @@ private struct LockModeButton: View {
 
     var body: some View {
         Button {
-            model.selectedMode = mode
+            model.updateSettings { $0.defaultMode = mode }
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: mode == .fullLock ? "lock.fill" : "moon.fill")
