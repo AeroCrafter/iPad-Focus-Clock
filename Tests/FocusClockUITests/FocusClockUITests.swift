@@ -42,6 +42,16 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["focus-session-info"].waitForExistence(timeout: 5))
     }
 
+    func testFocusSessionShowsProtectionState() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["start-focus"].tap()
+
+        XCTAssertTrue(app.staticTexts["protection-state"].waitForExistence(timeout: 5))
+    }
+
     func testHistoryRowOpensSessionDetail() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]

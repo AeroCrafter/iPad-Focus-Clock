@@ -146,6 +146,14 @@ final class FocusClockAppModel: ObservableObject {
         activeSession?.mode ?? selectedMode
     }
 
+    var activeProtectionState: FocusProtectionState {
+        FocusProtectionPolicy.state(
+            for: activeMode,
+            guidedAccessEnabled: guidedAccessEnabled,
+            systemFocusEnabled: systemFocusEnabled
+        )
+    }
+
     var activeQuote: String? {
         activeSession?.quote ?? quoteText
     }
@@ -604,6 +612,18 @@ struct AppText {
     var inAppLock: String { language == .chinese ? "应用内锁定" : "In-app lock" }
     var systemFocusActive: String { language == .chinese ? "系统 Focus 已开启" : "System Focus active" }
     var guidedAccessActive: String { language == .chinese ? "引导式访问已开启" : "Guided Access active" }
+    func protectionStateTitle(_ state: FocusProtectionState) -> String {
+        switch state {
+        case .fullyProtected:
+            language == .chinese ? "系统 Focus + 引导式访问" : "System Focus + Guided Access"
+        case .guidedAccess:
+            guidedAccessActive
+        case .systemFocus:
+            systemFocusActive
+        case .inApp:
+            inAppLock
+        }
+    }
     var systemCapabilityTitle: String { language == .chinese ? "系统通知控制" : "System notification control" }
     var systemCapabilityDetail: String {
         language == .chinese

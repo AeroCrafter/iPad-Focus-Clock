@@ -339,3 +339,21 @@ func guidedAccessProtectionPolicyIsConservative() {
     #expect(FocusProtectionPolicy.shouldReleaseGuidedAccess(requestedByApp: true))
     #expect(!FocusProtectionPolicy.shouldReleaseGuidedAccess(requestedByApp: false))
 }
+
+@Test("protection state distinguishes combined system safeguards")
+func protectionStateDistinguishesSafeguards() {
+    #expect(
+        FocusProtectionPolicy.state(
+            for: .fullLock,
+            guidedAccessEnabled: true,
+            systemFocusEnabled: true
+        ) == .fullyProtected
+    )
+    #expect(
+        FocusProtectionPolicy.state(
+            for: .fullLock,
+            guidedAccessEnabled: false,
+            systemFocusEnabled: false
+        ) == .inApp
+    )
+}

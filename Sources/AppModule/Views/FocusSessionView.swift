@@ -34,11 +34,8 @@ struct FocusSessionView: View {
                         Text(model.activeMode == .fullLock ? model.text.fullLock : model.text.quietMode)
                         Text("•")
                             .foregroundStyle(FocusClockTheme.secondaryText)
-                        Text(model.systemFocusEnabled
-                             ? model.text.systemFocusActive
-                             : model.guidedAccessEnabled
-                                 ? model.text.guidedAccessActive
-                                 : model.text.inAppLock)
+                        Text(model.text.protectionStateTitle(model.activeProtectionState))
+                            .accessibilityIdentifier("protection-state")
                     }
                     .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 18)
