@@ -78,7 +78,9 @@ final class FocusClockAppModel: ObservableObject {
         sessions = loadedSessions
         customBackgroundData = try? Data(contentsOf: FocusClockAppModel.defaultURL("background.jpg"))
         customLivePhoto = nil
-        quoteText = QuoteLibrary.suggestion(for: loadedSettings.language)?.text ?? "The quiet mind sees the next step."
+        quoteText = loadedSettings.customQuote
+            ?? QuoteLibrary.suggestion(for: loadedSettings.language)?.text
+            ?? "The quiet mind sees the next step."
         aiSuggestionText = FocusClockIntelligence.fallbackSuggestion(
             stats: FocusAnalytics(sessions: loadedSessions).summary(for: .week),
             language: loadedSettings.language
@@ -165,7 +167,9 @@ final class FocusClockAppModel: ObservableObject {
         update(&settings)
         selectedDurationMinutes = settings.defaultDurationMinutes
         selectedMode = settings.defaultMode
-        quoteText = QuoteLibrary.suggestion(for: settings.language)?.text ?? quoteText
+        quoteText = settings.customQuote
+            ?? QuoteLibrary.suggestion(for: settings.language)?.text
+            ?? quoteText
         try? settingsStore.save(settings)
     }
 
@@ -186,6 +190,8 @@ final class FocusClockAppModel: ObservableObject {
         guard candidates.isEmpty == false else { return }
         let next = candidates.first { $0.text != quoteText } ?? candidates[0]
         quoteText = next.text
+        settings.customQuote = next.text
+        saveSettings()
     }
 
     func generateAISuggestion() async {
@@ -210,6 +216,8 @@ final class FocusClockAppModel: ObservableObject {
     func replaceQuote(_ value: String) {
         guard QuoteLibrary.acceptsCustom(value) else { return }
         quoteText = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        settings.customQuote = quoteText
+        saveSettings()
     }
 
     func saveCustomBackground(_ data: Data) {

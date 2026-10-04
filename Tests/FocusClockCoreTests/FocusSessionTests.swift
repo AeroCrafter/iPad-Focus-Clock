@@ -100,7 +100,8 @@ func settingsStoreRoundTripsPreferences() throws {
         background: .sunrise,
         keepScreenAwake: false,
         aiSuggestions: false,
-        motionEnabled: false
+        motionEnabled: false,
+        customQuote: "专注来自一次安静的选择。"
     )
     let store = FocusSettingsStore(fileURL: url)
     try store.save(settings)

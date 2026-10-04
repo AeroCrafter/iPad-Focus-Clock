@@ -28,6 +28,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
     public var keepScreenAwake: Bool
     public var aiSuggestions: Bool
     public var motionEnabled: Bool
+    public var customQuote: String?
 
     public init(
         language: AppLanguage = .english,
@@ -36,7 +37,8 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         background: FocusBackground = .coast,
         keepScreenAwake: Bool = true,
         aiSuggestions: Bool = true,
-        motionEnabled: Bool = true
+        motionEnabled: Bool = true,
+        customQuote: String? = nil
     ) {
         self.language = language
         self.defaultDurationMinutes = defaultDurationMinutes
@@ -45,5 +47,6 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         self.keepScreenAwake = keepScreenAwake
         self.aiSuggestions = aiSuggestions
         self.motionEnabled = motionEnabled
+        self.customQuote = customQuote
     }
 }
