@@ -62,7 +62,10 @@ struct AnalysisView: View {
 
                 ModeComparisonCard(
                     stats: FocusAnalytics(sessions: model.sessions)
-                        .modeSummary(for: model.analysisRange, now: model.now)
+                        .modeSummary(for: model.analysisRange, now: model.now),
+                    comparison: FocusAnalytics(sessions: model.sessions)
+                        .comparison(for: model.analysisRange, now: model.now),
+                    range: model.analysisRange
                 )
 
                 HStack(alignment: .top, spacing: 18) {
@@ -264,6 +267,8 @@ private struct AnalysisMetric: View {
 private struct ModeComparisonCard: View {
     @EnvironmentObject private var model: FocusClockAppModel
     let stats: [FocusModeStats]
+    let comparison: FocusComparison
+    let range: HistoryRange
 
     private var maximumSeconds: Int {
         max(stats.map(\.focusedSeconds).max() ?? 0, 1)
@@ -273,6 +278,16 @@ private struct ModeComparisonCard: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(model.text.modeComparison)
                 .font(.headline)
+
+            HStack {
+                Text(model.text.periodComparison)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(FocusClockTheme.accent)
+                Spacer()
+                Text(model.text.rangeTitle(range))
+                    .font(.caption)
+                    .foregroundStyle(FocusClockTheme.faintText)
+            }
 
             HStack(spacing: 14) {
                 ForEach(stats, id: \.mode) { stat in
@@ -318,9 +333,58 @@ private struct ModeComparisonCard: View {
                     .focusGlassCard(radius: 20)
                 }
             }
+
+            HStack(spacing: 10) {
+                ComparisonDelta(
+                    value: signedDuration(comparison.focusedSecondsDelta),
+                    label: model.text.focusTime,
+                    tint: FocusClockTheme.accent
+                )
+                ComparisonDelta(
+                    value: signedNumber(comparison.completedCountDelta),
+                    label: model.text.completed,
+                    tint: FocusClockTheme.mint
+                )
+                ComparisonDelta(
+                    value: signedNumber(comparison.interruptedCountDelta),
+                    label: model.text.interrupted,
+                    tint: FocusClockTheme.coral
+                )
+            }
         }
         .padding(22)
         .focusGlassCard(radius: 26)
+    }
+
+    private func signedDuration(_ seconds: Int) -> String {
+        guard seconds != 0 else { return "0" }
+        let sign = seconds > 0 ? "+" : "−"
+        return "\(sign)\(model.text.durationValue(abs(seconds)))"
+    }
+
+    private func signedNumber(_ value: Int) -> String {
+        value > 0 ? "+\(value)" : "\(value)"
+    }
+}
+
+private struct ComparisonDelta: View {
+    let value: String
+    let label: String
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(tint)
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(FocusClockTheme.faintText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .focusGlassCard(radius: 16)
     }
 }
 

@@ -173,6 +173,15 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertEqual(firstBarLabel.label, expected)
     }
 
+    func testAnalysisComparesAgainstPreviousPeriod() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset", "--ui-test-fixture"]
+        app.launch()
+        app.buttons["page-analysis"].tap()
+
+        XCTAssertTrue(app.staticTexts["Compared with previous period"].waitForExistence(timeout: 5))
+    }
+
     func testDashboardPagesAreReachable() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]

@@ -83,6 +83,39 @@ func modeStatsExposeCompletionRate() {
     #expect(fullLock.completionRate == 0.75)
 }
 
+@Test("period comparison measures the previous calendar week")
+func periodComparisonMeasuresPreviousWeek() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let today = calendar.startOfDay(for: now)
+
+    func session(daysAgo: Int, elapsed: TimeInterval, status: FocusSessionStatus) -> FocusSession {
+        let startedAt = calendar.date(byAdding: .day, value: -daysAgo, to: today)!.addingTimeInterval(3_600)
+        return FocusSession(
+            startedAt: startedAt,
+            endedAt: startedAt.addingTimeInterval(elapsed),
+            plannedDuration: 1_500,
+            elapsedDuration: elapsed,
+            mode: .fullLock,
+            status: status,
+            quote: nil
+        )
+    }
+
+    let comparison = FocusAnalytics(sessions: [
+        session(daysAgo: 1, elapsed: 1_500, status: .completed),
+        session(daysAgo: 8, elapsed: 600, status: .interrupted)
+    ]).comparison(for: .week, now: now, calendar: calendar)
+
+    #expect(comparison.current.completedCount == 1)
+    #expect(comparison.previous.interruptedCount == 1)
+    #expect(comparison.focusedSecondsDelta == 900)
+    #expect(comparison.completedCountDelta == 1)
+    #expect(comparison.interruptedCountDelta == -1)
+    #expect(comparison.completionRateDelta == 1)
+}
+
 @Test("duration policy supports bounded five-minute custom steps")
 func durationPolicySupportsCustomSteps() {
     #expect(FocusDurationPolicy.options.first == 5)

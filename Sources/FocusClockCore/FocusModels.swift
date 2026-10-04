@@ -86,6 +86,37 @@ public struct FocusStats: Equatable, Sendable {
     }
 
     public var totalCount: Int { completedCount + interruptedCount }
+
+    public var completionRate: Double {
+        guard totalCount > 0 else { return 0 }
+        return Double(completedCount) / Double(totalCount)
+    }
+}
+
+public struct FocusComparison: Equatable, Sendable {
+    public let current: FocusStats
+    public let previous: FocusStats
+
+    public init(current: FocusStats, previous: FocusStats) {
+        self.current = current
+        self.previous = previous
+    }
+
+    public var focusedSecondsDelta: Int {
+        current.focusedSeconds - previous.focusedSeconds
+    }
+
+    public var completedCountDelta: Int {
+        current.completedCount - previous.completedCount
+    }
+
+    public var interruptedCountDelta: Int {
+        current.interruptedCount - previous.interruptedCount
+    }
+
+    public var completionRateDelta: Double {
+        current.completionRate - previous.completionRate
+    }
 }
 
 public struct FocusModeStats: Equatable, Sendable {
@@ -138,14 +169,42 @@ public struct FocusAnalytics: Sendable {
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> FocusStats {
-        let filtered = sessions(for: range, now: now, calendar: calendar)
-        return FocusStats(
+        stats(for: sessions(for: range, now: now, calendar: calendar))
+    }
+
+    public func comparison(
+        for range: HistoryRange,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> FocusComparison {
+        let current: FocusStats
+        if let window = comparisonWindow(for: range, offset: 0, now: now, calendar: calendar) {
+            current = stats(for: sessions(in: window))
+        } else {
+            current = summary(for: range, now: now, calendar: calendar)
+        }
+
+        let previous = comparisonWindow(for: range, offset: 1, now: now, calendar: calendar)
+            .map { stats(for: sessions(in: $0)) }
+            ?? FocusStats(completedCount: 0, interruptedCount: 0, focusedSeconds: 0)
+
+        return FocusComparison(current: current, previous: previous)
+    }
+
+    private func stats(for filtered: [FocusSession]) -> FocusStats {
+        FocusStats(
             completedCount: filtered.filter { $0.status == .completed }.count,
             interruptedCount: filtered.filter { $0.status == .interrupted }.count,
             focusedSeconds: filtered.reduce(into: 0) { total, session in
                 total += Int(session.elapsedDuration.rounded())
             }
         )
+    }
+
+    private func sessions(in window: DateWindow) -> [FocusSession] {
+        sessions
+            .filter { $0.startedAt >= window.start && $0.startedAt < window.end }
+            .sorted { $0.startedAt > $1.startedAt }
     }
 
     public func modeSummary(
@@ -230,6 +289,48 @@ public struct FocusAnalytics: Sendable {
                 total += Int(session.elapsedDuration.rounded())
             }
         return FocusTimeBucket(start: start, end: end, focusedSeconds: seconds)
+    }
+
+    private struct DateWindow {
+        let start: Date
+        let end: Date
+    }
+
+    private func comparisonWindow(
+        for range: HistoryRange,
+        offset: Int,
+        now: Date,
+        calendar: Calendar
+    ) -> DateWindow? {
+        guard offset >= 0 else { return nil }
+        let today = calendar.startOfDay(for: now)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? now
+
+        switch range {
+        case .today, .yesterday:
+            let baseOffset = range == .today ? 0 : -1
+            let start = calendar.date(byAdding: .day, value: baseOffset - offset, to: today) ?? today
+            let end = calendar.date(byAdding: .day, value: 1, to: start) ?? tomorrow
+            return DateWindow(start: start, end: end)
+        case .week:
+            let start = calendar.date(byAdding: .day, value: -6 - (offset * 7), to: today) ?? today
+            let end = calendar.date(byAdding: .day, value: 1 - (offset * 7), to: today) ?? tomorrow
+            return DateWindow(start: start, end: end)
+        case .month:
+            let start = calendar.date(byAdding: .month, value: -1 - offset, to: today) ?? today
+            let end = offset == 0
+                ? tomorrow
+                : (calendar.date(byAdding: .month, value: -offset, to: today) ?? tomorrow)
+            return DateWindow(start: start, end: end)
+        case .year:
+            let start = calendar.date(byAdding: .year, value: -1 - offset, to: today) ?? today
+            let end = offset == 0
+                ? tomorrow
+                : (calendar.date(byAdding: .year, value: -offset, to: today) ?? tomorrow)
+            return DateWindow(start: start, end: end)
+        case .older, .all:
+            return nil
+        }
     }
 }
 

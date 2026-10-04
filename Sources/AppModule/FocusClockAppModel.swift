@@ -514,6 +514,7 @@ struct AppText {
     var noSessionsHint: String { language == .chinese ? "完成一次专注后，这里会自动保存。" : "Complete a focus session and it will appear here." }
     var completedVsInterrupted: String { language == .chinese ? "完成与中断" : "Completed vs Interrupted" }
     var modeComparison: String { language == .chinese ? "锁定模式比较" : "Lock mode comparison" }
+    var periodComparison: String { language == .chinese ? "与上一周期相比" : "Compared with previous period" }
     var sessionDetail: String { language == .chinese ? "专注详情" : "Session details" }
     var startedAt: String { language == .chinese ? "开始时间" : "Started" }
     var endedAt: String { language == .chinese ? "结束时间" : "Ended" }
