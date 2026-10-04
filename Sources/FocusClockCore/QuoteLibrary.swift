@@ -39,6 +39,18 @@ public struct QuoteCandidate: Identifiable, Codable, Equatable, Sendable {
     }
 }
 
+public struct QuoteSearchResponse: Codable, Equatable, Sendable {
+    public let quotes: [QuoteCandidate]
+
+    public init(quotes: [QuoteCandidate]) {
+        self.quotes = quotes
+    }
+
+    public func approved(for language: AppLanguage) -> [QuoteCandidate] {
+        QuoteLibrary.filtered(quotes, language: language)
+    }
+}
+
 public enum QuoteLibrary {
     public static let candidates: [QuoteCandidate] = [
         QuoteCandidate(

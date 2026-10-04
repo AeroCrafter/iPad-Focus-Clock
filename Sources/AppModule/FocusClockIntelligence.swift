@@ -121,3 +121,47 @@ enum FocusClockIntelligence {
         return nil
     }
 }
+
+actor QuoteSearchClient {
+    private let endpoint: URL?
+
+    init(endpoint: URL? = QuoteSearchClient.defaultEndpoint) {
+        self.endpoint = endpoint
+    }
+
+    func search(query: String, language: AppLanguage) async -> [QuoteCandidate] {
+        guard let endpoint else { return [] }
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedQuery.isEmpty == false else { return [] }
+
+        var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)
+        let existingQueryItems = components?.queryItems ?? []
+        components?.queryItems = existingQueryItems + [
+            URLQueryItem(name: "q", value: trimmedQuery),
+            URLQueryItem(name: "language", value: language.rawValue)
+        ]
+        guard let url = components?.url else { return [] }
+
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let httpResponse = response as? HTTPURLResponse,
+              200..<300 ~= httpResponse.statusCode,
+              Task.isCancelled == false,
+              let payload = try? JSONDecoder().decode(QuoteSearchResponse.self, from: data) else {
+            return []
+        }
+
+        return payload.approved(for: language)
+    }
+
+    private static var defaultEndpoint: URL? {
+        guard let rawValue = Bundle.main.object(forInfoDictionaryKey: "QUOTE_SEARCH_ENDPOINT") as? String,
+              rawValue.isEmpty == false else {
+            return nil
+        }
+        return URL(string: rawValue)
+    }
+}

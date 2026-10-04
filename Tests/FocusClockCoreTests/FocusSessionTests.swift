@@ -272,6 +272,28 @@ func quoteSearchFiltersByLanguageAndText() {
     #expect(missingResults.isEmpty)
 }
 
+@Test("remote quote payload is filtered again before display")
+func remoteQuotePayloadFiltersCandidates() throws {
+    let approved = QuoteCandidate(
+        text: "Return to the next step.",
+        source: "Verified source",
+        language: .english,
+        isVerified: true,
+        isSafe: true
+    )
+    let unsafe = QuoteCandidate(
+        text: "Read https://example.com",
+        source: "Untrusted source",
+        language: .english,
+        isVerified: true,
+        isSafe: true
+    )
+    let data = try JSONEncoder().encode(QuoteSearchResponse(quotes: [approved, unsafe]))
+    let response = try JSONDecoder().decode(QuoteSearchResponse.self, from: data)
+
+    #expect(response.approved(for: .english) == [approved])
+}
+
 @Test("history range returns newest matching sessions first")
 func historyRangeFiltersAndSorts() {
     let calendar = Calendar(identifier: .gregorian)

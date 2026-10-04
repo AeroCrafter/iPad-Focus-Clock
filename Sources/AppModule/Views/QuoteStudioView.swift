@@ -14,6 +14,9 @@ struct QuoteStudioView: View {
     @State private var searchText = ""
     @State private var copied = false
     @State private var validationMessage: String?
+    @State private var remoteResults: [QuoteCandidate] = []
+    @State private var remoteSearchTask: Task<Void, Never>?
+    private let quoteSearchClient = QuoteSearchClient()
 
     private var isVerifiedQuote: Bool {
         QuoteLibrary.search("", language: model.settings.language)
@@ -27,7 +30,9 @@ struct QuoteStudioView: View {
     }
 
     private var searchResults: [QuoteCandidate] {
-        QuoteLibrary.search(searchText, language: model.settings.language)
+        var seen = Set<String>()
+        return (QuoteLibrary.search(searchText, language: model.settings.language) + remoteResults)
+            .filter { seen.insert($0.text).inserted }
     }
 
     var body: some View {
@@ -121,6 +126,19 @@ struct QuoteStudioView: View {
                                 .textFieldStyle(.plain)
                                 .submitLabel(.search)
                                 .accessibilityIdentifier("quote-search")
+                                .onChange(of: searchText) { _, query in
+                                    remoteSearchTask?.cancel()
+                                    remoteResults = []
+                                    guard query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return }
+                                    remoteSearchTask = Task {
+                                        let results = await quoteSearchClient.search(
+                                            query: query,
+                                            language: model.settings.language
+                                        )
+                                        guard Task.isCancelled == false else { return }
+                                        await MainActor.run { remoteResults = results }
+                                    }
+                                }
                         }
                         .padding(.horizontal, 14)
                         .frame(height: 48)
@@ -233,6 +251,7 @@ struct QuoteStudioView: View {
             }
         }
         .onAppear { draft = model.quoteText }
+        .onDisappear { remoteSearchTask?.cancel() }
     }
 
     private func copyQuote() {

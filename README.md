@@ -34,3 +34,5 @@ Open `FocusClock.xcodeproj` for the installable iPad App target. The SwiftPM pac
 The app keeps the display awake while a session is active when that preference is enabled. iPadOS does not allow an ordinary app to force-lock the device or globally suppress system notifications; the current focus screen is an in-app constrained mode, and those system capabilities remain separate entitlement/API work.
 
 Quote candidates are filtered for approval, provenance, safety, one-line format, links, and length before use. The current search is local to the approved library; Apple Intelligence theme output is an editable draft and is never marked approved automatically. Live web search requires a server-side retrieval and source-verification service; credentials must not be embedded in the iPad client.
+
+An optional server endpoint can be provided as `QUOTE_SEARCH_ENDPOINT`. It receives `q` and `language` query parameters and returns `{ "quotes": [QuoteCandidate] }`; the client filters that response again before display. The endpoint is intentionally unset in the checked-in app.
