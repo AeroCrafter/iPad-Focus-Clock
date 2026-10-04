@@ -51,6 +51,18 @@ public struct QuoteSearchResponse: Codable, Equatable, Sendable {
     }
 }
 
+public enum QuoteSearchPolicy {
+    public static let maximumQueryLength = 80
+
+    public static func normalized(_ query: String) -> String {
+        String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maximumQueryLength))
+    }
+
+    public static func shouldSearch(_ query: String) -> Bool {
+        normalized(query).isEmpty == false
+    }
+}
+
 public enum QuoteLibrary {
     public static let candidates: [QuoteCandidate] = [
         QuoteCandidate(
@@ -106,7 +118,7 @@ public enum QuoteLibrary {
         language: AppLanguage
     ) -> [QuoteCandidate] {
         let approved = filtered(candidates, language: language)
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let needle = QuoteSearchPolicy.normalized(query)
         guard needle.isEmpty == false else { return approved }
 
         return approved.filter { candidate in

@@ -129,10 +129,13 @@ struct QuoteStudioView: View {
                                 .onChange(of: searchText) { _, query in
                                     remoteSearchTask?.cancel()
                                     remoteResults = []
-                                    guard query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return }
+                                    let normalizedQuery = QuoteSearchPolicy.normalized(query)
+                                    guard QuoteSearchPolicy.shouldSearch(normalizedQuery) else { return }
                                     remoteSearchTask = Task {
+                                        try? await Task.sleep(nanoseconds: 250_000_000)
+                                        guard Task.isCancelled == false else { return }
                                         let results = await quoteSearchClient.search(
-                                            query: query,
+                                            query: normalizedQuery,
                                             language: model.settings.language
                                         )
                                         guard Task.isCancelled == false else { return }

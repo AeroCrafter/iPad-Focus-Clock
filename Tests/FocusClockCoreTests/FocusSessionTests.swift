@@ -294,6 +294,15 @@ func remoteQuotePayloadFiltersCandidates() throws {
     #expect(response.approved(for: .english) == [approved])
 }
 
+@Test("quote search queries are trimmed and bounded")
+func quoteSearchQueriesAreNormalized() {
+    let query = "  " + String(repeating: "calm ", count: 30)
+
+    #expect(QuoteSearchPolicy.normalized(query).count == QuoteSearchPolicy.maximumQueryLength)
+    #expect(QuoteSearchPolicy.shouldSearch(query))
+    #expect(!QuoteSearchPolicy.shouldSearch(" \n\t"))
+}
+
 @Test("history range returns newest matching sessions first")
 func historyRangeFiltersAndSorts() {
     let calendar = Calendar(identifier: .gregorian)

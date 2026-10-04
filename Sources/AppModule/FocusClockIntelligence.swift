@@ -131,13 +131,13 @@ actor QuoteSearchClient {
 
     func search(query: String, language: AppLanguage) async -> [QuoteCandidate] {
         guard let endpoint else { return [] }
-        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmedQuery.isEmpty == false else { return [] }
+        let normalizedQuery = QuoteSearchPolicy.normalized(query)
+        guard QuoteSearchPolicy.shouldSearch(normalizedQuery) else { return [] }
 
         var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)
         let existingQueryItems = components?.queryItems ?? []
         components?.queryItems = existingQueryItems + [
-            URLQueryItem(name: "q", value: trimmedQuery),
+            URLQueryItem(name: "q", value: normalizedQuery),
             URLQueryItem(name: "language", value: language.rawValue)
         ]
         guard let url = components?.url else { return [] }
