@@ -46,6 +46,22 @@ struct FocusSessionView: View {
                     .focusGlassCard(radius: 24)
                 }
 
+                if let activeSession = model.activeSession {
+                    HStack(spacing: 10) {
+                        Image(systemName: "clock")
+                        Text(model.text.sessionTiming(
+                            startedAt: activeSession.startedAt,
+                            endingAt: activeSession.startedAt.addingTimeInterval(activeSession.plannedDuration)
+                        ))
+                    }
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Color.white.opacity(0.78))
+                    .padding(.horizontal, 16)
+                    .frame(height: 40)
+                    .focusGlassCard(radius: 20)
+                    .accessibilityIdentifier("focus-session-info")
+                }
+
                 Spacer(minLength: 36)
 
                 VStack(spacing: 22) {

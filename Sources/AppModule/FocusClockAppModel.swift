@@ -582,6 +582,13 @@ struct AppText {
         language == .chinese ? "本次专注将被记录为中断。" : "This session will be saved as interrupted."
     }
     var stayPresent: String { language == .chinese ? "保持当下。" : "Stay present." }
+    func sessionTiming(startedAt: Date, endingAt: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        let start = formatter.string(from: startedAt)
+        let end = formatter.string(from: endingAt)
+        return language == .chinese ? "开始 (start) · 结束 (end)" : "Started (start) · Ends (end)"
+    }
     var notificationsHidden: String { language == .chinese ? "通知已隐藏" : "Notifications hidden" }
     var inAppLock: String { language == .chinese ? "应用内锁定" : "In-app lock" }
     var systemFocusActive: String { language == .chinese ? "系统 Focus 已开启" : "System Focus active" }
