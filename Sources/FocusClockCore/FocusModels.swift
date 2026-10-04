@@ -114,6 +114,18 @@ public struct FocusModeStats: Equatable, Sendable {
     }
 }
 
+public struct FocusTimeBucket: Equatable, Sendable {
+    public let start: Date
+    public let end: Date
+    public let focusedSeconds: Int
+
+    public init(start: Date, end: Date, focusedSeconds: Int) {
+        self.start = start
+        self.end = end
+        self.focusedSeconds = focusedSeconds
+    }
+}
+
 public struct FocusAnalytics: Sendable {
     public let sessions: [FocusSession]
 
@@ -163,6 +175,61 @@ public struct FocusAnalytics: Sendable {
         sessions
             .filter { range.includes($0.startedAt, now: now, calendar: calendar) }
             .sorted { $0.startedAt > $1.startedAt }
+    }
+
+    public func focusTimeBuckets(
+        for range: HistoryRange,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [FocusTimeBucket] {
+        let today = calendar.startOfDay(for: now)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? now
+
+        switch range {
+        case .today:
+            return [bucket(start: today, end: tomorrow)]
+        case .yesterday:
+            let start = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+            return [bucket(start: start, end: today)]
+        case .week:
+            return (0..<7).map { index in
+                let start = calendar.date(byAdding: .day, value: index - 6, to: today) ?? today
+                let end = calendar.date(byAdding: .day, value: 1, to: start) ?? tomorrow
+                return bucket(start: start, end: end)
+            }
+        case .month:
+            let start = calendar.date(byAdding: .month, value: -1, to: today) ?? today
+            return splitBuckets(start: start, end: tomorrow, count: 4)
+        case .year:
+            let start = calendar.date(byAdding: .year, value: -1, to: today) ?? today
+            return splitBuckets(start: start, end: tomorrow, count: 12)
+        case .older, .all:
+            let matching = sessions(for: range, now: now, calendar: calendar)
+            guard let start = matching.map(\.startedAt).min(),
+                  let lastEnd = matching.map(\.endedAt).max() else {
+                return []
+            }
+            return [bucket(start: start, end: max(start.addingTimeInterval(1), lastEnd))]
+        }
+    }
+
+    private func splitBuckets(start: Date, end: Date, count: Int) -> [FocusTimeBucket] {
+        guard count > 0, end > start else { return [] }
+        let interval = end.timeIntervalSince(start)
+        return (0..<count).map { index in
+            let bucketStart = start.addingTimeInterval(interval * Double(index) / Double(count))
+            let bucketEnd = start.addingTimeInterval(interval * Double(index + 1) / Double(count))
+            return bucket(start: bucketStart, end: bucketEnd)
+        }
+    }
+
+    private func bucket(start: Date, end: Date) -> FocusTimeBucket {
+        let seconds = sessions
+            .filter { $0.startedAt >= start && $0.startedAt < end }
+            .reduce(into: 0) { total, session in
+                total += Int(session.elapsedDuration.rounded())
+            }
+        return FocusTimeBucket(start: start, end: end, focusedSeconds: seconds)
     }
 }
 

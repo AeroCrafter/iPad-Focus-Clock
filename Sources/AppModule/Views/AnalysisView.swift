@@ -75,6 +75,7 @@ private struct ChartBucket {
     let start: Date
     let end: Date
     let label: String
+    let focusedSeconds: Int
 }
 
 private struct FocusBarChart: View {
@@ -84,38 +85,30 @@ private struct FocusBarChart: View {
     let now: Date
 
     private var buckets: [ChartBucket] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: now)
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? now
-
-        switch range {
-        case .month:
-            return (0..<4).map { index in
-                let end = calendar.date(byAdding: .day, value: -7 * (3 - index), to: tomorrow) ?? tomorrow
-                let start = calendar.date(byAdding: .day, value: -7, to: end) ?? end
-                return ChartBucket(start: start, end: end, label: "W\(index + 1)")
+        FocusAnalytics(sessions: sessions)
+            .focusTimeBuckets(for: range, now: now)
+            .enumerated()
+            .map { index, bucket in
+                let label: String
+                switch range {
+                case .month:
+                    label = "W\(index + 1)"
+                case .year:
+                    label = monthLabel(bucket.start)
+                default:
+                    label = model.text.weekdays[index]
+                }
+                return ChartBucket(
+                    start: bucket.start,
+                    end: bucket.end,
+                    label: label,
+                    focusedSeconds: bucket.focusedSeconds
+                )
             }
-        case .year:
-            let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
-            return (0..<12).map { index in
-                let start = calendar.date(byAdding: .month, value: index - 11, to: monthStart) ?? monthStart
-                let end = calendar.date(byAdding: .month, value: 1, to: start) ?? start
-                return ChartBucket(start: start, end: end, label: monthLabel(start))
-            }
-        default:
-            return (0..<7).map { index in
-                let start = calendar.date(byAdding: .day, value: index - 6, to: today) ?? today
-                let end = calendar.date(byAdding: .day, value: 1, to: start) ?? tomorrow
-                return ChartBucket(start: start, end: end, label: model.text.weekdays[index])
-            }
-        }
     }
 
     private var values: [Int] {
-        buckets.map { bucket in
-            sessions.filter { $0.startedAt >= bucket.start && $0.startedAt < bucket.end }
-                .reduce(0) { $0 + Int($1.elapsedDuration) / 60 }
-        }
+        buckets.map { $0.focusedSeconds / 60 }
     }
 
     var body: some View {

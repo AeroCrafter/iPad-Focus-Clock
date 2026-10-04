@@ -294,6 +294,38 @@ func historyRangesCoverRequestedWindows() {
     #expect(analytics.sessions(for: .older, now: now, calendar: calendar).count == 1)
 }
 
+@Test("analysis month buckets cover the complete selected range")
+func analysisMonthBucketsCoverSelectedRange() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let today = calendar.startOfDay(for: now)
+    let monthStart = calendar.date(byAdding: .month, value: -1, to: today)!
+
+    func session(startedAt: Date, duration: TimeInterval) -> FocusSession {
+        FocusSession(
+            startedAt: startedAt,
+            endedAt: startedAt.addingTimeInterval(duration),
+            plannedDuration: duration,
+            elapsedDuration: duration,
+            mode: .fullLock,
+            status: .completed,
+            quote: nil
+        )
+    }
+
+    let sessions = [
+        session(startedAt: monthStart.addingTimeInterval(3_600), duration: 1_500),
+        session(startedAt: today.addingTimeInterval(3_600), duration: 2_100)
+    ]
+    let buckets = FocusAnalytics(sessions: sessions)
+        .focusTimeBuckets(for: .month, now: now, calendar: calendar)
+
+    #expect(buckets.count == 4)
+    #expect(buckets.reduce(0) { $0 + $1.focusedSeconds } == 3_600)
+    #expect(buckets.allSatisfy { $0.start < $0.end })
+}
+
 @Test("session lifecycle records completed and interrupted durations")
 func sessionLifecycleRecordsOutcomes() {
     let start = Date(timeIntervalSince1970: 10_000)
