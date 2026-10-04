@@ -351,4 +351,28 @@ struct AppText {
     }
     var focusActivity: String { language == .chinese ? "专注活跃度" : "Focus activity" }
     var aiInsight: String { language == .chinese ? "AI 洞察" : "AI insight" }
+    var quoteStudio: String { language == .chinese ? "名言工作室" : "Quote studio" }
+    var quoteStudioSubtitle: String { language == .chinese ? "选择专注时显示的内容。" : "Choose what appears during focus." }
+    var aiCurated: String { language == .chinese ? "AI 筛选" : "AI curated" }
+    var attributionChecked: String { language == .chinese ? "来源已检查" : "Attribution checked" }
+    var userEdited: String { language == .chinese ? "用户已编辑" : "User edited" }
+    var verifiedQuoteDetail: String { language == .chinese ? "这条名言已通过使用前筛选。" : "This quote has been filtered before use." }
+    var userQuoteDetail: String { language == .chinese ? "保存后将按你的文字原样显示。" : "Custom text will be shown exactly as you save it." }
+    var copyQuote: String { language == .chinese ? "复制名言" : "Copy quote" }
+    var copied: String { language == .chinese ? "已复制" : "Copied" }
+    var saveEdit: String { language == .chinese ? "保存修改" : "Save edit" }
+    var refreshSuggestions: String { language == .chinese ? "刷新建议" : "Refresh suggestions" }
+    var generateAIDraft: String { language == .chinese ? "生成 AI 草稿" : "Generate AI draft" }
+    var generatingAIDraft: String { language == .chinese ? "正在生成 AI 草稿…" : "Generating AI draft…" }
+    var curationRules: String { language == .chinese ? "筛选规则" : "Curation rules" }
+    var preferVerified: String { language == .chinese ? "优先可信来源" : "Prefer verified sources" }
+    var excludeHarmful: String { language == .chinese ? "排除有害内容" : "Exclude harmful content" }
+    var keepConcise: String { language == .chinese ? "保持简短" : "Keep it concise" }
+    var backgroundSubtitle: String { language == .chinese ? "选择环境，保持专注。" : "Choose a calm scene for your focus session." }
+    var customPhotoSelected: String { language == .chinese ? "已选择自定义照片" : "Custom photo selected" }
+    var remove: String { language == .chinese ? "移除" : "Remove" }
+    var chooseFromPhotos: String { language == .chinese ? "从照片选择" : "Choose from Photos" }
+    var chooseLivePhoto: String { language == .chinese ? "选择 Live Photo" : "Choose a Live Photo" }
+    var motionOn: String { language == .chinese ? "动态效果" : "Motion on" }
+    var done: String { language == .chinese ? "完成" : "Done" }
 }

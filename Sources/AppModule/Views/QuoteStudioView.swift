@@ -24,7 +24,7 @@ struct QuoteStudioView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 18) {
-                        Label("AI curated", systemImage: "sparkles")
+                        Label(model.text.aiCurated, systemImage: "sparkles")
                             .font(.headline)
                             .foregroundStyle(FocusClockTheme.accent)
 
@@ -37,18 +37,18 @@ struct QuoteStudioView: View {
                         Divider().overlay(Color.white.opacity(0.12))
 
                         Label(
-                            isVerifiedQuote ? "Attribution checked" : "User edited",
+                            isVerifiedQuote ? model.text.attributionChecked : model.text.userEdited,
                             systemImage: isVerifiedQuote ? "checkmark.seal.fill" : "pencil"
                         )
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(isVerifiedQuote ? FocusClockTheme.mint : FocusClockTheme.accent)
-                        Text(isVerifiedQuote ? "This quote has been filtered before use." : "Custom text will be shown exactly as you save it.")
+                        Text(isVerifiedQuote ? model.text.verifiedQuoteDetail : model.text.userQuoteDetail)
                             .font(.caption)
                             .foregroundStyle(FocusClockTheme.secondaryText)
 
                         HStack(spacing: 8) {
-                            QuoteChip(title: "Focus")
-                            QuoteChip(title: "Short")
+                            QuoteChip(title: model.settings.language == .chinese ? "专注" : "Focus")
+                            QuoteChip(title: model.settings.language == .chinese ? "简短" : "Short")
                             QuoteChip(title: model.settings.language.title)
                         }
                     }
@@ -59,7 +59,7 @@ struct QuoteStudioView: View {
                         Button {
                             copyQuote()
                         } label: {
-                            Label(copied ? "Copied" : "Copy quote", systemImage: copied ? "checkmark" : "doc.on.doc")
+                            Label(copied ? model.text.copied : model.text.copyQuote, systemImage: copied ? "checkmark" : "doc.on.doc")
                                 .frame(maxWidth: .infinity, minHeight: 54)
                         }
                         .focusGlassButton()
@@ -73,7 +73,7 @@ struct QuoteStudioView: View {
                             model.replaceQuote(draft)
                             dismiss()
                         } label: {
-                            Label("Save edit", systemImage: "checkmark")
+                            Label(model.text.saveEdit, systemImage: "checkmark")
                                 .frame(maxWidth: .infinity, minHeight: 54)
                         }
                         .focusGlassButton(prominent: true)
@@ -90,7 +90,7 @@ struct QuoteStudioView: View {
                         model.refreshQuote()
                         draft = model.quoteText
                     } label: {
-                        Label("Refresh suggestions", systemImage: "arrow.clockwise")
+                        Label(model.text.refreshSuggestions, systemImage: "arrow.clockwise")
                             .frame(maxWidth: .infinity, minHeight: 52)
                     }
                     .focusGlassButton()
@@ -105,8 +105,8 @@ struct QuoteStudioView: View {
                             }
                         }
                     } label: {
-                        Label(
-                            model.quoteDraftIsGenerating ? "Generating AI draft…" : "Generate AI draft",
+                            Label(
+                            model.quoteDraftIsGenerating ? model.text.generatingAIDraft : model.text.generateAIDraft,
                             systemImage: "sparkles"
                         )
                         .frame(maxWidth: .infinity, minHeight: 52)
@@ -114,11 +114,11 @@ struct QuoteStudioView: View {
                     .focusGlassButton()
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Curation rules")
+                        Text(model.text.curationRules)
                             .font(.headline)
-                        CurationRow(title: "Prefer verified sources")
-                        CurationRow(title: "Exclude harmful content")
-                        CurationRow(title: "Keep it concise")
+                        CurationRow(title: model.text.preferVerified)
+                        CurationRow(title: model.text.excludeHarmful)
+                        CurationRow(title: model.text.keepConcise)
                     }
                     .padding(22)
                     .focusGlassCard(radius: 24)
@@ -126,10 +126,10 @@ struct QuoteStudioView: View {
                 .padding(28)
             }
             .background(FocusClockTheme.pageGradient)
-            .navigationTitle("Quote studio")
+            .navigationTitle(model.text.quoteStudio)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    Button(model.text.done) { dismiss() }
                 }
             }
         }

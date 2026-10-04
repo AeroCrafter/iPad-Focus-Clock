@@ -12,10 +12,11 @@ struct BackgroundPickerView: View {
     @State private var showLivePhotoPicker = false
 
     var body: some View {
+        let chooseFromPhotos = model.text.chooseFromPhotos
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("Choose a calm scene for your focus session.")
+                    Text(model.text.backgroundSubtitle)
                         .font(.title3)
                         .foregroundStyle(FocusClockTheme.secondaryText)
 
@@ -39,9 +40,9 @@ struct BackgroundPickerView: View {
 
                     if let data = model.customBackgroundData {
                         HStack {
-                            Text("Custom photo selected")
+                            Text(model.text.customPhotoSelected)
                             Spacer()
-                            Button("Remove") { model.clearCustomBackground() }
+                            Button(model.text.remove) { model.clearCustomBackground() }
                                 .foregroundStyle(FocusClockTheme.coral)
                         }
                         .font(.subheadline)
@@ -51,7 +52,7 @@ struct BackgroundPickerView: View {
                     }
 
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                        Label("Choose from Photos", systemImage: "photo.on.rectangle.angled")
+                        Label(chooseFromPhotos, systemImage: "photo.on.rectangle.angled")
                             .frame(maxWidth: .infinity, minHeight: 56)
                     }
                     .focusGlassButton()
@@ -67,7 +68,7 @@ struct BackgroundPickerView: View {
                     Button {
                         showLivePhotoPicker = true
                     } label: {
-                        Label("Choose a Live Photo", systemImage: "livephoto")
+                        Label(model.text.chooseLivePhoto, systemImage: "livephoto")
                             .frame(maxWidth: .infinity, minHeight: 56)
                     }
                     .focusGlassButton()
@@ -79,7 +80,7 @@ struct BackgroundPickerView: View {
                     }
 
                     HStack {
-                        Label("Motion on", systemImage: "livephoto")
+                        Label(model.text.motionOn, systemImage: "livephoto")
                         Spacer()
                         Toggle("", isOn: Binding(
                             get: { model.settings.motionEnabled },
@@ -94,10 +95,10 @@ struct BackgroundPickerView: View {
                 .padding(28)
             }
             .background(FocusClockTheme.pageGradient)
-            .navigationTitle("Background")
+            .navigationTitle(model.settings.language == .chinese ? "背景" : "Background")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    Button(model.text.done) { dismiss() }
                 }
             }
         }
