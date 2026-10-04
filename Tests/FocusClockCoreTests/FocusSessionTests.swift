@@ -101,7 +101,8 @@ func settingsStoreRoundTripsPreferences() throws {
         keepScreenAwake: false,
         aiSuggestions: false,
         motionEnabled: false,
-        customQuote: "专注来自一次安静的选择。"
+        customQuote: "专注来自一次安静的选择。",
+        customLivePhotoAssetIdentifier: "asset-id"
     )
     let store = FocusSettingsStore(fileURL: url)
     try store.save(settings)

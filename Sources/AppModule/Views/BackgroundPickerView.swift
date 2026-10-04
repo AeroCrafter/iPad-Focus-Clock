@@ -73,8 +73,8 @@ struct BackgroundPickerView: View {
                     }
                     .focusGlassButton()
                     .sheet(isPresented: $showLivePhotoPicker) {
-                        LivePhotoPicker { livePhoto in
-                            model.saveCustomLivePhoto(livePhoto)
+                        LivePhotoPicker { livePhoto, assetIdentifier in
+                            model.saveCustomLivePhoto(livePhoto, assetIdentifier: assetIdentifier)
                             showLivePhotoPicker = false
                         }
                     }
@@ -106,7 +106,7 @@ struct BackgroundPickerView: View {
 }
 
 private struct LivePhotoPicker: UIViewControllerRepresentable {
-    let onPick: (PHLivePhoto) -> Void
+    let onPick: (PHLivePhoto, String?) -> Void
     @Environment(\.dismiss) private var dismiss
 
     func makeCoordinator() -> Coordinator {
@@ -128,7 +128,7 @@ private struct LivePhotoPicker: UIViewControllerRepresentable {
     final class Coordinator: NSObject, PHPickerViewControllerDelegate {
         let callback: LivePhotoCallback
 
-        init(onPick: @escaping (PHLivePhoto) -> Void, dismiss: DismissAction) {
+        init(onPick: @escaping (PHLivePhoto, String?) -> Void, dismiss: DismissAction) {
             callback = LivePhotoCallback(onPick: onPick, dismiss: dismiss)
         }
 
@@ -138,6 +138,7 @@ private struct LivePhotoPicker: UIViewControllerRepresentable {
                 return
             }
             let callback = callback
+            let assetIdentifier = results.first?.assetIdentifier
             provider.loadObject(ofClass: PHLivePhoto.self) { object, _ in
                 guard let livePhoto = object as? PHLivePhoto else {
                     Task { @MainActor in callback.dismiss() }
@@ -145,7 +146,7 @@ private struct LivePhotoPicker: UIViewControllerRepresentable {
                 }
                 let box = LivePhotoBox(livePhoto)
                 Task { @MainActor in
-                    callback.onPick(box.value)
+                    callback.onPick(box.value, assetIdentifier)
                     callback.dismiss()
                 }
             }
@@ -154,10 +155,10 @@ private struct LivePhotoPicker: UIViewControllerRepresentable {
 }
 
 private final class LivePhotoCallback: @unchecked Sendable {
-    let onPick: (PHLivePhoto) -> Void
+    let onPick: (PHLivePhoto, String?) -> Void
     let dismiss: DismissAction
 
-    init(onPick: @escaping (PHLivePhoto) -> Void, dismiss: DismissAction) {
+    init(onPick: @escaping (PHLivePhoto, String?) -> Void, dismiss: DismissAction) {
         self.onPick = onPick
         self.dismiss = dismiss
     }

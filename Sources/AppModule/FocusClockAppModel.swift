@@ -87,6 +87,9 @@ final class FocusClockAppModel: ObservableObject {
             language: loadedSettings.language
         )
         aiAvailability = FocusClockIntelligence.availability
+        if let identifier = loadedSettings.customLivePhotoAssetIdentifier {
+            restoreLivePhoto(identifier: identifier)
+        }
     }
 
     deinit {
@@ -231,19 +234,26 @@ final class FocusClockAppModel: ObservableObject {
     func saveCustomBackground(_ data: Data) {
         customBackgroundData = data
         customLivePhoto = nil
+        settings.customLivePhotoAssetIdentifier = nil
         let url = FocusClockAppModel.defaultURL("background.jpg")
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
+        saveSettings()
     }
 
-    func saveCustomLivePhoto(_ livePhoto: PHLivePhoto) {
+    func saveCustomLivePhoto(_ livePhoto: PHLivePhoto, assetIdentifier: String?) {
         customBackgroundData = nil
         customLivePhoto = livePhoto
+        settings.customLivePhotoAssetIdentifier = assetIdentifier
+        try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
+        saveSettings()
     }
 
     func clearCustomBackground() {
         customBackgroundData = nil
         customLivePhoto = nil
+        settings.customLivePhotoAssetIdentifier = nil
+        saveSettings()
         try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
     }
 
@@ -293,6 +303,32 @@ final class FocusClockAppModel: ObservableObject {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("FocusClock", isDirectory: true)
         return directory.appendingPathComponent(filename)
+    }
+
+    private func restoreLivePhoto(identifier: String) {
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil)
+        guard let asset = assets.firstObject else { return }
+
+        PHImageManager.default().requestLivePhoto(
+            for: asset,
+            targetSize: CGSize(width: 2048, height: 2048),
+            contentMode: .aspectFill,
+            options: nil
+        ) { [weak self] livePhoto, _ in
+            guard let livePhoto else { return }
+            let box = ModelLivePhotoBox(livePhoto)
+            Task { @MainActor [weak self] in
+                self?.customLivePhoto = box.value
+            }
+        }
+    }
+}
+
+private final class ModelLivePhotoBox: @unchecked Sendable {
+    let value: PHLivePhoto
+
+    init(_ value: PHLivePhoto) {
+        self.value = value
     }
 }
 

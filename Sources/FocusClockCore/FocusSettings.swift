@@ -29,6 +29,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
     public var aiSuggestions: Bool
     public var motionEnabled: Bool
     public var customQuote: String?
+    public var customLivePhotoAssetIdentifier: String?
 
     public init(
         language: AppLanguage = .english,
@@ -38,7 +39,8 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         keepScreenAwake: Bool = true,
         aiSuggestions: Bool = true,
         motionEnabled: Bool = true,
-        customQuote: String? = nil
+        customQuote: String? = nil,
+        customLivePhotoAssetIdentifier: String? = nil
     ) {
         self.language = language
         self.defaultDurationMinutes = defaultDurationMinutes
@@ -48,5 +50,6 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         self.aiSuggestions = aiSuggestions
         self.motionEnabled = motionEnabled
         self.customQuote = customQuote
+        self.customLivePhotoAssetIdentifier = customLivePhotoAssetIdentifier
     }
 }
