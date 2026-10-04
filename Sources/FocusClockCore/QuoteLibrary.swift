@@ -43,21 +43,21 @@ public enum QuoteLibrary {
     public static let candidates: [QuoteCandidate] = [
         QuoteCandidate(
             text: "The quiet mind sees the next step.",
-            source: nil,
+            source: "Focus Clock editorial",
             language: .english,
             isVerified: true,
             isSafe: true
         ),
         QuoteCandidate(
             text: "Small steps make a calmer you.",
-            source: nil,
+            source: "Focus Clock editorial",
             language: .english,
             isVerified: true,
             isSafe: true
         ),
         QuoteCandidate(
             text: "让每一步都回到当下。",
-            source: nil,
+            source: "Focus Clock editorial",
             language: .chinese,
             isVerified: true,
             isSafe: true

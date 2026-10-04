@@ -119,9 +119,16 @@ struct QuoteStudioView: View {
                                         validationMessage = nil
                                     } label: {
                                         HStack(spacing: 12) {
-                                            Text(candidate.text)
-                                                .font(.subheadline.weight(.medium))
-                                                .multilineTextAlignment(.leading)
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                Text(candidate.text)
+                                                    .font(.subheadline.weight(.medium))
+                                                    .multilineTextAlignment(.leading)
+                                                if let source = candidate.source {
+                                                    Text(source)
+                                                        .font(.caption)
+                                                        .foregroundStyle(FocusClockTheme.faintText)
+                                                }
+                                            }
                                             Spacer()
                                             Image(systemName: "arrow.up.left")
                                                 .foregroundStyle(FocusClockTheme.accent)
@@ -131,6 +138,7 @@ struct QuoteStudioView: View {
                                         .frame(minHeight: 52)
                                     }
                                     .focusGlassButton()
+                                    .accessibilityLabel(candidate.text)
                                 }
                             }
                         }

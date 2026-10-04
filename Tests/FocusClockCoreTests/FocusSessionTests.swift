@@ -94,6 +94,7 @@ func quoteLibraryFiltersCandidates() {
 
     #expect(filtered.isEmpty == false)
     #expect(filtered.allSatisfy { $0.isVerified && $0.isSafe && $0.text.count <= 120 })
+    #expect(filtered.allSatisfy { $0.source?.isEmpty == false })
 }
 
 @Test("session store round trips sessions")
