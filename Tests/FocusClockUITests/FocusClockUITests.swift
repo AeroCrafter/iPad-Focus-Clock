@@ -37,7 +37,19 @@ final class FocusClockUITests: XCTestCase {
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
 
-        XCTAssertTrue(app.buttons["custom-duration"].waitForExistence(timeout: 5))
+        let customDuration = app.buttons["custom-duration"]
+        XCTAssertTrue(customDuration.waitForExistence(timeout: 5))
+        customDuration.tap()
+
+        let option = app.buttons["35 min"]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        option.tap()
+
+        let selectedDuration = app.descendants(matching: .any)
+            .matching(identifier: "selected-duration")
+            .firstMatch
+        XCTAssertTrue(selectedDuration.waitForExistence(timeout: 5))
+        XCTAssertTrue(selectedDuration.label.contains("35 min"))
     }
 
     func testFocusSessionShowsSessionTiming() {

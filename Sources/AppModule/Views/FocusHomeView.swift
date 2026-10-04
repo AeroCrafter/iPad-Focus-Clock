@@ -72,6 +72,8 @@ private struct FocusSetupCard: View {
             }
             .font(.footnote)
             .foregroundStyle(FocusClockTheme.faintText)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("selected-duration")
         }
         .padding(28)
         .focusGlassCard(radius: 30)
