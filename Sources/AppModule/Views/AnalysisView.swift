@@ -334,23 +334,22 @@ private struct ModeComparisonCard: View {
                 }
             }
 
-            HStack(spacing: 10) {
-                ComparisonDelta(
-                    value: signedDuration(comparison.focusedSecondsDelta),
-                    label: model.text.focusTime,
-                    tint: FocusClockTheme.accent
-                )
-                ComparisonDelta(
-                    value: signedNumber(comparison.completedCountDelta),
-                    label: model.text.completed,
-                    tint: FocusClockTheme.mint
-                )
-                ComparisonDelta(
-                    value: signedNumber(comparison.interruptedCountDelta),
-                    label: model.text.interrupted,
-                    tint: FocusClockTheme.coral
-                )
+            HStack(spacing: 14) {
+                Text(signedDuration(comparison.focusedSecondsDelta))
+                    .foregroundStyle(FocusClockTheme.accent)
+                Text(model.text.focusTime)
+                Text("·")
+                    .foregroundStyle(FocusClockTheme.faintText)
+                Text("\(signedNumber(comparison.completedCountDelta)) \(model.text.completed)")
+                    .foregroundStyle(FocusClockTheme.mint)
+                Text("·")
+                    .foregroundStyle(FocusClockTheme.faintText)
+                Text("\(signedNumber(comparison.interruptedCountDelta)) \(model.text.interrupted)")
+                    .foregroundStyle(FocusClockTheme.coral)
+                Spacer(minLength: 0)
             }
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(FocusClockTheme.secondaryText)
         }
         .padding(22)
         .focusGlassCard(radius: 26)
@@ -364,27 +363,6 @@ private struct ModeComparisonCard: View {
 
     private func signedNumber(_ value: Int) -> String {
         value > 0 ? "+\(value)" : "\(value)"
-    }
-}
-
-private struct ComparisonDelta: View {
-    let value: String
-    let label: String
-    let tint: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(FocusClockTheme.faintText)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .focusGlassCard(radius: 16)
     }
 }
 
