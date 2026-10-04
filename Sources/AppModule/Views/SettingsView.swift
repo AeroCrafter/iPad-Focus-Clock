@@ -28,6 +28,7 @@ struct SettingsView: View {
                         } label: {
                             SettingsValueLabel(value: model.settings.language.title)
                         }
+                        .accessibilityIdentifier("language-picker")
                     }
                     SettingsValueRow(symbol: "clock", title: model.settings.language == .chinese ? "默认专注" : "Default focus", detail: model.text.minuteValue(model.settings.defaultDurationMinutes)) {
                         Menu {

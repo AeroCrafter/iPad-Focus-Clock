@@ -40,4 +40,27 @@ final class FocusClockUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
         }
     }
+
+    func testLanguagePreferenceUpdatesDashboard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["page-settings"].tap()
+        let languagePicker = app.buttons["language-picker"]
+        XCTAssertTrue(languagePicker.waitForExistence(timeout: 5))
+
+        languagePicker.tap()
+        let englishOptions = app.buttons.matching(identifier: "English")
+        englishOptions.element(boundBy: englishOptions.count - 1).tap()
+        languagePicker.tap()
+        app.buttons["中文"].tap()
+
+        app.buttons["page-focus"].tap()
+        XCTAssertTrue(app.staticTexts["专注"].waitForExistence(timeout: 5))
+
+        app.buttons["page-settings"].tap()
+        languagePicker.tap()
+        app.buttons["English"].tap()
+    }
 }
