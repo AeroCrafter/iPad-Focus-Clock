@@ -152,6 +152,27 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["100% complete"].waitForExistence(timeout: 5))
     }
 
+    func testAnalysisHeatmapUsesCurrentWeekdayOrder() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset", "--ui-test-fixture"]
+        app.launch()
+        app.buttons["page-analysis"].tap()
+
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let firstDay = calendar.date(byAdding: .day, value: -6, to: today) ?? today
+        let weekdaySymbols = ["S", "M", "T", "W", "T", "F", "S"]
+        let expected = weekdaySymbols[calendar.component(.weekday, from: firstDay) - 1]
+
+        let firstDayLabel = app.staticTexts["heatmap-day-0"]
+        XCTAssertTrue(firstDayLabel.waitForExistence(timeout: 5))
+        XCTAssertEqual(firstDayLabel.label, expected)
+
+        let firstBarLabel = app.staticTexts["bar-chart-day-0"]
+        XCTAssertTrue(firstBarLabel.waitForExistence(timeout: 5))
+        XCTAssertEqual(firstBarLabel.label, expected)
+    }
+
     func testDashboardPagesAreReachable() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]

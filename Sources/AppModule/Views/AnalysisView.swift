@@ -1,6 +1,25 @@
 import SwiftUI
 import FocusClockCore
 
+private func focusWeekDate(for index: Int, now: Date, calendar: Calendar = .current) -> Date? {
+    calendar.date(
+        byAdding: .day,
+        value: index - 6,
+        to: calendar.startOfDay(for: now)
+    )
+}
+
+private func focusWeekdaySymbol(
+    for date: Date,
+    language: AppLanguage,
+    calendar: Calendar = .current
+) -> String {
+    let symbols = language == .chinese
+        ? ["日", "一", "二", "三", "四", "五", "六"]
+        : ["S", "M", "T", "W", "T", "F", "S"]
+    return symbols[calendar.component(.weekday, from: date) - 1]
+}
+
 struct AnalysisView: View {
     @EnvironmentObject private var model: FocusClockAppModel
 
@@ -96,7 +115,7 @@ private struct FocusBarChart: View {
                 case .year:
                     label = monthLabel(bucket.start)
                 default:
-                    label = model.text.weekdays[index]
+                    label = weekdayLabel(for: index)
                 }
                 return ChartBucket(
                     start: bucket.start,
@@ -133,6 +152,7 @@ private struct FocusBarChart: View {
                             Text(buckets[index].label)
                                 .font(.caption)
                                 .foregroundStyle(FocusClockTheme.secondaryText)
+                                .accessibilityIdentifier("bar-chart-day-\(index)")
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     }
@@ -150,6 +170,11 @@ private struct FocusBarChart: View {
         formatter.setLocalizedDateFormatFromTemplate("MMM")
         formatter.locale = Locale(identifier: model.settings.language == .chinese ? "zh_CN" : "en_US")
         return formatter.string(from: date)
+    }
+
+    private func weekdayLabel(for index: Int) -> String {
+        guard let date = focusWeekDate(for: index, now: now) else { return "" }
+        return focusWeekdaySymbol(for: date, language: model.settings.language)
     }
 }
 
@@ -326,9 +351,10 @@ private struct ActivityHeatmap: View {
 
                 ForEach(0..<7, id: \.self) { day in
                     VStack(spacing: 6) {
-                        Text(model.text.weekdays[day])
+                        Text(weekdayLabel(for: day))
                             .font(.caption2)
                             .foregroundStyle(FocusClockTheme.secondaryText)
+                            .accessibilityIdentifier("heatmap-day-\(day)")
                         ForEach(0..<4, id: \.self) { slot in
                             RoundedRectangle(cornerRadius: 3, style: .continuous)
                                 .fill(cellColor(day: day, slot: slot))
@@ -343,10 +369,18 @@ private struct ActivityHeatmap: View {
         .focusGlassCard(radius: 26)
     }
 
+    private func dateForDay(_ day: Int) -> Date? {
+        focusWeekDate(for: day, now: now)
+    }
+
+    private func weekdayLabel(for day: Int) -> String {
+        guard let date = dateForDay(day) else { return "" }
+        return focusWeekdaySymbol(for: date, language: model.settings.language)
+    }
+
     private func cellColor(day: Int, slot: Int) -> Color {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: now)
-        guard let date = calendar.date(byAdding: .day, value: day - 6, to: today) else { return .white.opacity(0.08) }
+        guard let date = dateForDay(day) else { return .white.opacity(0.08) }
         let count = sessions.filter {
             calendar.isDate($0.startedAt, inSameDayAs: date) &&
             Calendar.current.component(.hour, from: $0.startedAt) / 6 == slot
