@@ -20,6 +20,12 @@ struct QuoteStudioView: View {
             .contains { $0.text == draft.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
+    private var approvedSource: String? {
+        QuoteLibrary.search("", language: model.settings.language)
+            .first { $0.text == draft.trimmingCharacters(in: .whitespacesAndNewlines) }?
+            .source
+    }
+
     private var searchResults: [QuoteCandidate] {
         QuoteLibrary.search(searchText, language: model.settings.language)
     }
@@ -50,6 +56,19 @@ struct QuoteStudioView: View {
                         Text(isVerifiedQuote ? model.text.verifiedQuoteDetail : model.text.userQuoteDetail)
                             .font(.caption)
                             .foregroundStyle(FocusClockTheme.secondaryText)
+
+                        if let approvedSource {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(model.text.quoteSource.uppercased())
+                                    .font(.caption2.weight(.semibold))
+                                    .tracking(1.4)
+                                    .foregroundStyle(FocusClockTheme.faintText)
+                                Text(approvedSource)
+                                    .font(.caption)
+                                    .foregroundStyle(FocusClockTheme.secondaryText)
+                                    .accessibilityIdentifier("quote-source")
+                            }
+                        }
 
                         HStack(spacing: 8) {
                             QuoteChip(title: model.settings.language == .chinese ? "专注" : "Focus")

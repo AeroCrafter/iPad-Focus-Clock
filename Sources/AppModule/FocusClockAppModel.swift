@@ -609,6 +609,7 @@ struct AppText {
     var quoteStudio: String { language == .chinese ? "名言工作室" : "Quote studio" }
     var quoteStudioSubtitle: String { language == .chinese ? "选择专注时显示的内容。" : "Choose what appears during focus." }
     var curatedQuotes: String { language == .chinese ? "已审核内容" : "Approved quotes" }
+    var quoteSource: String { language == .chinese ? "来源" : "Source" }
     var searchQuotes: String { language == .chinese ? "搜索已审核内容" : "Search approved quotes" }
     var noQuoteResults: String { language == .chinese ? "没有匹配内容。" : "No matching quotes." }
     var aiCurated: String { language == .chinese ? "AI 筛选" : "AI curated" }

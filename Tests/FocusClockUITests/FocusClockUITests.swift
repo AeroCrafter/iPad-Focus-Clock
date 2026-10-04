@@ -101,4 +101,15 @@ final class FocusClockUITests: XCTestCase {
             app.buttons["The quiet mind sees the next step."].waitForExistence(timeout: 5)
         )
     }
+
+    func testQuoteStudioShowsProvenanceForApprovedQuote() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["page-settings"].tap()
+        app.buttons["quote-studio"].tap()
+
+        XCTAssertTrue(app.staticTexts["Focus Clock editorial"].waitForExistence(timeout: 5))
+    }
 }
