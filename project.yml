@@ -1,0 +1,71 @@
+name: FocusClock
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: P6ZKQLCH4G
+    CODE_SIGN_STYLE: Automatic
+targets:
+  FocusClockCore:
+    type: framework
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Sources/FocusClockCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.derek.FocusClockCore
+        DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+
+  FocusClock:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Sources/AppModule
+    resources:
+      - path: Assets.xcassets
+      - path: Sources/AppModule/Resources
+    dependencies:
+      - target: FocusClockCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.derek.FocusClock
+        INFOPLIST_FILE: AppInfo.plist
+        TARGETED_DEVICE_FAMILY: "2"
+        SUPPORTS_MACCATALYST: NO
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+
+  FocusClockTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Tests/FocusClockCoreTests
+    dependencies:
+      - target: FocusClockCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.derek.FocusClockTests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  FocusClock:
+    build:
+      targets:
+        FocusClock: all
+        FocusClockCore: all
+        FocusClockTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: FocusClockTests
