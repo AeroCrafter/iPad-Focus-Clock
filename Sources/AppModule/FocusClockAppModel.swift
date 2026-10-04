@@ -284,6 +284,33 @@ struct AppText {
     var history: String { language == .chinese ? "记录" : "History" }
     var analysis: String { language == .chinese ? "分析" : "Analysis" }
     var settings: String { language == .chinese ? "设置" : "Settings" }
+    var record: String { language == .chinese ? "记录" : "RECORD" }
+    var patterns: String { language == .chinese ? "专注规律" : "PATTERNS" }
+    var preferences: String { language == .chinese ? "偏好" : "Preferences" }
+    var focusBehavior: String { language == .chinese ? "专注行为" : "Focus behavior" }
+    var intelligence: String { language == .chinese ? "智能能力" : "Intelligence" }
+    var historySubtitle: String { language == .chinese ? "每一次专注，都清晰留下记录。" : "Every session, clearly recorded." }
+    var analysisSubtitle: String { language == .chinese ? "看见节奏，建立更稳定的专注。" : "See your focus patterns. Build a calmer, more productive you." }
+    var completed: String { language == .chinese ? "已完成" : "Completed" }
+    var interrupted: String { language == .chinese ? "已中断" : "Interrupted" }
+    var focused: String { language == .chinese ? "专注时长" : "focused" }
+    var focusTime: String { language == .chinese ? "专注时间" : "Focus time" }
+    var noSessions: String { language == .chinese ? "还没有专注记录" : "No focus sessions yet" }
+    var noSessionsHint: String { language == .chinese ? "完成一次专注后，这里会自动保存。" : "Complete a focus session and it will appear here." }
+    var completedVsInterrupted: String { language == .chinese ? "完成与中断" : "Completed vs Interrupted" }
+    var aiReady: String { language == .chinese ? "AI 建议" : "AI insight" }
+
+    func rangeTitle(_ range: HistoryRange) -> String {
+        switch range {
+        case .today: language == .chinese ? "今天" : "Today"
+        case .yesterday: language == .chinese ? "昨天" : "Yesterday"
+        case .week: language == .chinese ? "近一周" : "7 days"
+        case .month: language == .chinese ? "近一月" : "1 month"
+        case .year: language == .chinese ? "近一年" : "1 year"
+        case .older: language == .chinese ? "更早" : "Older"
+        case .all: language == .chinese ? "全部" : "All"
+        }
+    }
     var chooseTime: String { language == .chinese ? "选择专注时长" : "Choose your time" }
     var fullLock: String { language == .chinese ? "完全锁定" : "Full Lock" }
     var quietMode: String { language == .chinese ? "安静模式" : "Quiet Mode" }

@@ -11,17 +11,17 @@ struct AnalysisView: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .bottom) {
                     PageHeader(
-                        eyebrow: "PATTERNS",
+                        eyebrow: model.text.patterns,
                         title: model.text.analysis,
-                        subtitle: model.settings.language == .chinese ? "看见节奏，建立更稳定的专注。" : "See your focus patterns. Build a calmer, more productive you."
+                        subtitle: model.text.analysisSubtitle
                     )
                     Spacer()
                     Menu {
                         ForEach([HistoryRange.week, .month, .year]) { range in
-                            Button(range.title) { model.analysisRange = range }
+                            Button(model.text.rangeTitle(range)) { model.analysisRange = range }
                         }
                     } label: {
-                        Label(model.analysisRange.title, systemImage: "calendar")
+                            Label(model.text.rangeTitle(model.analysisRange), systemImage: "calendar")
                             .font(.subheadline.weight(.medium))
                             .padding(.horizontal, 16)
                             .frame(height: 46)
@@ -36,9 +36,9 @@ struct AnalysisView: View {
                 }
 
                 HStack(spacing: 14) {
-                    AnalysisMetric(value: formatDuration(stats.focusedSeconds), label: "Focus time", symbol: "clock", tint: FocusClockTheme.accent)
-                    AnalysisMetric(value: "\(stats.completedCount)", label: "Completed", symbol: "checkmark", tint: FocusClockTheme.mint)
-                    AnalysisMetric(value: "\(stats.interruptedCount)", label: "Interrupted", symbol: "xmark", tint: FocusClockTheme.coral)
+                    AnalysisMetric(value: formatDuration(stats.focusedSeconds), label: model.text.focusTime, symbol: "clock", tint: FocusClockTheme.accent)
+                    AnalysisMetric(value: "\(stats.completedCount)", label: model.text.completed, symbol: "checkmark", tint: FocusClockTheme.mint)
+                    AnalysisMetric(value: "\(stats.interruptedCount)", label: model.text.interrupted, symbol: "xmark", tint: FocusClockTheme.coral)
                 }
 
                 HStack(alignment: .top, spacing: 18) {
@@ -60,6 +60,7 @@ struct AnalysisView: View {
 }
 
 private struct FocusBarChart: View {
+    @EnvironmentObject private var model: FocusClockAppModel
     let sessions: [FocusSession]
     let range: HistoryRange
     let now: Date
@@ -78,7 +79,7 @@ private struct FocusBarChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text("Focus time")
+                Text(model.text.focusTime)
                     .font(.headline)
                 Spacer()
                 Text("min")
@@ -116,6 +117,7 @@ private struct FocusBarChart: View {
 }
 
 private struct CompletionDonut: View {
+    @EnvironmentObject private var model: FocusClockAppModel
     let stats: FocusStats
 
     private var total: Double { Double(max(stats.totalCount, 1)) }
@@ -123,7 +125,7 @@ private struct CompletionDonut: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Completed vs Interrupted")
+            Text(model.text.completedVsInterrupted)
                 .font(.headline)
             HStack(spacing: 18) {
                 ZStack {
@@ -144,8 +146,8 @@ private struct CompletionDonut: View {
                 .frame(width: 132, height: 132)
 
                 VStack(alignment: .leading, spacing: 12) {
-                    LegendRow(color: FocusClockTheme.mint, title: "Completed", value: stats.completedCount)
-                    LegendRow(color: FocusClockTheme.coral, title: "Interrupted", value: stats.interruptedCount)
+                    LegendRow(color: FocusClockTheme.mint, title: model.text.completed, value: stats.completedCount)
+                    LegendRow(color: FocusClockTheme.coral, title: model.text.interrupted, value: stats.interruptedCount)
                 }
             }
         }
@@ -198,13 +200,14 @@ private struct AnalysisMetric: View {
 }
 
 private struct ActivityHeatmap: View {
+    @EnvironmentObject private var model: FocusClockAppModel
     let sessions: [FocusSession]
     let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Focus activity").font(.headline)
+                Text(model.text.focusActivity).font(.headline)
                 Spacer()
                 Text("Less  ▪︎ ▪︎ ▪︎ ▪︎  More")
                     .font(.caption)
@@ -258,11 +261,12 @@ private struct ActivityHeatmap: View {
 }
 
 private struct AIInsightCard: View {
+    @EnvironmentObject private var model: FocusClockAppModel
     let stats: FocusStats
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("AI insight", systemImage: "sparkles")
+            Label(model.text.aiReady, systemImage: "sparkles")
                 .font(.headline)
                 .foregroundStyle(FocusClockTheme.accent)
             Text(stats.totalCount == 0 ? "Complete a session to reveal your focus pattern." : "Your longest sessions happen before noon.")

@@ -16,9 +16,9 @@ struct HistoryView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
                 PageHeader(
-                    eyebrow: "RECORD",
+                    eyebrow: model.text.record,
                     title: model.text.history,
-                    subtitle: model.settings.language == .chinese ? "每一次专注，都清晰留下记录。" : "Every session, clearly recorded."
+                    subtitle: model.text.historySubtitle
                 )
 
                 HistoryRangePicker()
@@ -27,7 +27,7 @@ struct HistoryView: View {
                     EmptyHistoryCard()
                 } else {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text(model.historyRange == .today ? (model.settings.language == .chinese ? "今天" : "Today") : model.historyRange.title)
+                        Text(model.text.rangeTitle(model.historyRange))
                             .font(.title3.weight(.semibold))
 
                         ForEach(filteredSessions) { session in
@@ -56,7 +56,7 @@ private struct HistoryRangePicker: View {
                 Button {
                     model.historyRange = range
                 } label: {
-                    Text(range.title)
+                    Text(model.text.rangeTitle(range))
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity, minHeight: 42)
                 }
@@ -70,6 +70,7 @@ private struct HistoryRangePicker: View {
 }
 
 private struct FocusSessionRow: View {
+    @EnvironmentObject private var model: FocusClockAppModel
     let session: FocusSession
 
     var body: some View {
@@ -93,7 +94,7 @@ private struct FocusSessionRow: View {
                 Circle()
                     .fill(session.status == .completed ? FocusClockTheme.mint : FocusClockTheme.coral)
                     .frame(width: 10, height: 10)
-                Text(session.status == .completed ? "Completed" : "Interrupted")
+                Text(session.status == .completed ? model.text.completed : model.text.interrupted)
                     .foregroundStyle(session.status == .completed ? FocusClockTheme.mint : FocusClockTheme.coral)
             }
             .font(.subheadline.weight(.medium))
@@ -119,15 +120,16 @@ private struct FocusSessionRow: View {
 }
 
 private struct HistorySummary: View {
+    @EnvironmentObject private var model: FocusClockAppModel
     let stats: FocusStats
 
     var body: some View {
         HStack(spacing: 0) {
-            SummaryMetric(value: "\(stats.completedCount)", label: "completed", tint: FocusClockTheme.mint, symbol: "checkmark")
+            SummaryMetric(value: "\(stats.completedCount)", label: model.text.completed, tint: FocusClockTheme.mint, symbol: "checkmark")
             Divider().frame(height: 52)
-            SummaryMetric(value: "\(stats.interruptedCount)", label: "interrupted", tint: FocusClockTheme.coral, symbol: "xmark")
+            SummaryMetric(value: "\(stats.interruptedCount)", label: model.text.interrupted, tint: FocusClockTheme.coral, symbol: "xmark")
             Divider().frame(height: 52)
-            SummaryMetric(value: formattedMinutes, label: "focused", tint: FocusClockTheme.accent, symbol: "clock")
+            SummaryMetric(value: formattedMinutes, label: model.text.focused, tint: FocusClockTheme.accent, symbol: "clock")
         }
         .padding(.vertical, 18)
         .focusGlassCard(radius: 26)
@@ -170,9 +172,9 @@ private struct EmptyHistoryCard: View {
             Image(systemName: "clock.badge.questionmark")
                 .font(.system(size: 30))
                 .foregroundStyle(FocusClockTheme.accent)
-            Text(model.settings.language == .chinese ? "还没有专注记录" : "No focus sessions yet")
+            Text(model.text.noSessions)
                 .font(.title3.weight(.semibold))
-            Text(model.settings.language == .chinese ? "完成一次专注后，这里会自动保存。" : "Complete a focus session and it will appear here.")
+            Text(model.text.noSessionsHint)
                 .font(.subheadline)
                 .foregroundStyle(FocusClockTheme.secondaryText)
         }
