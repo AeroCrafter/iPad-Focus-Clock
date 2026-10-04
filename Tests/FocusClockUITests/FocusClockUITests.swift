@@ -41,6 +41,18 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.buttons["start-focus"].waitForExistence(timeout: 5))
     }
 
+    func testEndConfirmationDisablesUnderlyingExitButton() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        startFocus(app)
+        app.buttons["end-focus"].tap()
+
+        XCTAssertTrue(app.buttons["end-session"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["end-focus"].isEnabled)
+    }
+
     func testDurationChoicesAreVisible() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]

@@ -109,8 +109,16 @@ struct FocusSessionView: View {
             }
             .padding(.horizontal, 38)
             .padding(.vertical, 28)
+            .disabled(model.showEndConfirmation)
 
             if model.showEndConfirmation {
+                Rectangle()
+                    .fill(Color.black.opacity(0.16))
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+
                 EndFocusDialog()
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
