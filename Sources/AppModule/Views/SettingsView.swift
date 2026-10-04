@@ -142,10 +142,7 @@ struct SettingsView: View {
                 .presentationDetents([.large])
         }
         .sheet(isPresented: $showProtectionGuide) {
-            FocusProtectionGuideView(
-                guidedAccessEnabled: model.guidedAccessEnabled,
-                systemFocusEnabled: model.systemFocusEnabled
-            )
+            FocusProtectionGuideView()
                 .environmentObject(model)
                 .presentationDetents([.large])
         }
@@ -207,8 +204,7 @@ private struct SystemProtectionCard: View {
 private struct FocusProtectionGuideView: View {
     @EnvironmentObject private var model: FocusClockAppModel
     @Environment(\.dismiss) private var dismiss
-    let guidedAccessEnabled: Bool
-    let systemFocusEnabled: Bool
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -216,15 +212,15 @@ private struct FocusProtectionGuideView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     GuideStatusRow(
                         title: model.text.guidedAccess,
-                        detail: guidedAccessEnabled ? model.text.enabled : model.text.notEnabled,
-                        tint: guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
-                        symbol: guidedAccessEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+                        detail: model.guidedAccessEnabled ? model.text.enabled : model.text.notEnabled,
+                        tint: model.guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
+                        symbol: model.guidedAccessEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
                     )
                     GuideStatusRow(
                         title: model.text.systemFocus,
-                        detail: systemFocusEnabled ? model.text.enabled : model.text.notEnabled,
-                        tint: systemFocusEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
-                        symbol: systemFocusEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+                        detail: model.systemFocusEnabled ? model.text.enabled : model.text.notEnabled,
+                        tint: model.systemFocusEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
+                        symbol: model.systemFocusEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
                     )
 
                     GuideStep(number: "1", title: model.text.openIPadSettings, detail: model.text.guidedAccessStep)
@@ -255,6 +251,8 @@ private struct FocusProtectionGuideView: View {
                     .accessibilityIdentifier("open-ipad-settings")
                 }
                 .padding(28)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("protection-guide")
             }
             .background(FocusClockTheme.pageGradient)
             .navigationTitle(model.text.systemProtection)
@@ -262,6 +260,11 @@ private struct FocusProtectionGuideView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.text.systemProtectionDone) { dismiss() }
                 }
+            }
+            .onAppear { model.refreshProtectionStatus() }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                model.refreshProtectionStatus()
             }
         }
     }
