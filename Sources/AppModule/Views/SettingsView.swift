@@ -4,6 +4,7 @@ import UIKit
 
 struct SettingsView: View {
     @EnvironmentObject private var model: FocusClockAppModel
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showQuoteStudio = false
     @State private var showBackgroundPicker = false
     @State private var showProtectionGuide = false
@@ -140,6 +141,10 @@ struct SettingsView: View {
                 .presentationDetents([.large])
         }
         .onAppear {
+            guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
             guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
         }
     }
