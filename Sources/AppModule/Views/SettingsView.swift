@@ -122,6 +122,7 @@ struct SettingsView: View {
                     .frame(height: 56)
                 }
                 .focusGlassButton()
+                .accessibilityIdentifier("reset-preferences")
             }
             .frame(maxWidth: 1120, alignment: .leading)
             .padding(.horizontal, 32)
