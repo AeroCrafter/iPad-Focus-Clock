@@ -1,7 +1,5 @@
 import SwiftUI
 import FocusClockCore
-import UIKit
-import Intents
 
 struct SettingsView: View {
     @EnvironmentObject private var model: FocusClockAppModel
@@ -9,8 +7,6 @@ struct SettingsView: View {
     @State private var showQuoteStudio = false
     @State private var showBackgroundPicker = false
     @State private var showProtectionGuide = false
-    @State private var guidedAccessEnabled = false
-    @State private var systemFocusEnabled = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -88,8 +84,8 @@ struct SettingsView: View {
                 .focusGlassCard(radius: 20)
 
                 SystemProtectionCard(
-                    guidedAccessEnabled: guidedAccessEnabled,
-                    systemFocusEnabled: systemFocusEnabled,
+                    guidedAccessEnabled: model.guidedAccessEnabled,
+                    systemFocusEnabled: model.systemFocusEnabled,
                     onOpen: { showProtectionGuide = true }
                 )
 
@@ -141,24 +137,20 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showProtectionGuide) {
             FocusProtectionGuideView(
-                guidedAccessEnabled: guidedAccessEnabled,
-                systemFocusEnabled: systemFocusEnabled
+                guidedAccessEnabled: model.guidedAccessEnabled,
+                systemFocusEnabled: model.systemFocusEnabled
             )
                 .presentationDetents([.large])
         }
         .onAppear {
-            refreshProtectionState()
+            model.refreshProtectionStatus()
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            refreshProtectionState()
+            model.refreshProtectionStatus()
         }
     }
 
-    private func refreshProtectionState() {
-        guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
-        systemFocusEnabled = INFocusStatusCenter.default.focusStatus.isFocused ?? false
-    }
 }
 
 private struct SystemProtectionCard: View {

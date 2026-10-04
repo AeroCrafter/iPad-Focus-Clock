@@ -34,7 +34,7 @@ struct FocusSessionView: View {
                         Text(model.activeMode == .fullLock ? model.text.fullLock : model.text.quietMode)
                         Text("•")
                             .foregroundStyle(FocusClockTheme.secondaryText)
-                        Text(model.text.inAppLock)
+                        Text(model.systemFocusEnabled ? model.text.systemFocusActive : model.text.inAppLock)
                     }
                     .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 18)

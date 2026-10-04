@@ -6,6 +6,7 @@ import UIKit
 
 struct FocusClockRootView: View {
     @EnvironmentObject private var model: FocusClockAppModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -25,6 +26,10 @@ struct FocusClockRootView: View {
         .onAppear { updateIdleTimer() }
         .onChange(of: model.isFocusing) { _, _ in updateIdleTimer() }
         .onChange(of: model.settings.keepScreenAwake) { _, _ in updateIdleTimer() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            model.refreshProtectionStatus()
+        }
         .onDisappear {
 #if os(iOS)
             UIApplication.shared.isIdleTimerDisabled = false

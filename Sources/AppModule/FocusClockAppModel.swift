@@ -1,6 +1,8 @@
 import Combine
 import Foundation
 import FocusClockCore
+import Intents
+import UIKit
 @preconcurrency import Photos
 
 @MainActor
@@ -59,6 +61,8 @@ final class FocusClockAppModel: ObservableObject {
     @Published private(set) var aiIsGenerating = false
     @Published private(set) var aiAvailability: FocusIntelligenceAvailability
     @Published private(set) var quoteDraftIsGenerating = false
+    @Published private(set) var guidedAccessEnabled = false
+    @Published private(set) var systemFocusEnabled = false
 
     private let sessionStore: FocusSessionStore
     private let settingsStore: FocusSettingsStore
@@ -91,6 +95,7 @@ final class FocusClockAppModel: ObservableObject {
             language: loadedSettings.language
         )
         aiAvailability = FocusClockIntelligence.availability
+        refreshProtectionStatus()
         if let identifier = loadedSettings.customLivePhotoAssetIdentifier {
             restoreLivePhoto(identifier: identifier)
         }
@@ -279,6 +284,11 @@ final class FocusClockAppModel: ObservableObject {
         FocusAnalytics(sessions: sessions).summary(for: range, now: now)
     }
 
+    func refreshProtectionStatus() {
+        guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
+        systemFocusEnabled = INFocusStatusCenter.default.focusStatus.isFocused ?? false
+    }
+
     private func startTicking() {
         tickTask?.cancel()
         tickTask = Task { [weak self] in
@@ -427,6 +437,7 @@ struct AppText {
     var stayPresent: String { language == .chinese ? "保持当下。" : "Stay present." }
     var notificationsHidden: String { language == .chinese ? "通知已隐藏" : "Notifications hidden" }
     var inAppLock: String { language == .chinese ? "应用内锁定" : "In-app lock" }
+    var systemFocusActive: String { language == .chinese ? "系统 Focus 已开启" : "System Focus active" }
     var systemCapabilityTitle: String { language == .chinese ? "系统通知控制" : "System notification control" }
     var systemCapabilityDetail: String {
         language == .chinese
