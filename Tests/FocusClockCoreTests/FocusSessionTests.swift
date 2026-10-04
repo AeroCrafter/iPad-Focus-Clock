@@ -83,6 +83,16 @@ func modeStatsExposeCompletionRate() {
     #expect(fullLock.completionRate == 0.75)
 }
 
+@Test("duration policy supports bounded five-minute custom steps")
+func durationPolicySupportsCustomSteps() {
+    #expect(FocusDurationPolicy.options.first == 5)
+    #expect(FocusDurationPolicy.options.last == 180)
+    #expect(FocusDurationPolicy.options.contains(35))
+    #expect(FocusDurationPolicy.normalized(37) == 35)
+    #expect(FocusDurationPolicy.normalized(2) == 5)
+    #expect(FocusDurationPolicy.normalized(183) == 180)
+}
+
 @Test("timer reaches completion exactly once")
 func timerCompletesAtZero() {
     var timer = FocusTimerEngine(duration: 120)

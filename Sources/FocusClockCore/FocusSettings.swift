@@ -1,5 +1,19 @@
 import Foundation
 
+public enum FocusDurationPolicy {
+    public static let minimum = 5
+    public static let maximum = 180
+    public static let step = 5
+
+    public static let options = Array(stride(from: minimum, through: maximum, by: step))
+
+    public static func normalized(_ value: Int) -> Int {
+        let clamped = min(max(value, minimum), maximum)
+        let offset = Double(clamped - minimum) / Double(step)
+        return minimum + Int(offset.rounded()) * step
+    }
+}
+
 public enum FocusBackground: String, CaseIterable, Codable, Sendable, Identifiable {
     case coast
     case forest
@@ -43,7 +57,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         customLivePhotoAssetIdentifier: String? = nil
     ) {
         self.language = language
-        self.defaultDurationMinutes = defaultDurationMinutes
+        self.defaultDurationMinutes = FocusDurationPolicy.normalized(defaultDurationMinutes)
         self.defaultMode = defaultMode
         self.background = background
         self.keepScreenAwake = keepScreenAwake

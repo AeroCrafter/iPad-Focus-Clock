@@ -111,6 +111,19 @@ private struct DurationPicker: View {
         }
         .padding(6)
         .focusGlassCard(radius: 20)
+
+        Menu {
+            ForEach(FocusDurationPolicy.options, id: \.self) { duration in
+                Button(model.text.minuteValue(duration)) {
+                    model.selectedDurationMinutes = duration
+                }
+            }
+        } label: {
+            Label(model.text.customDuration, systemImage: "slider.horizontal.3")
+                .frame(maxWidth: .infinity, minHeight: 42)
+        }
+        .focusGlassButton()
+        .accessibilityIdentifier("custom-duration")
     }
 }
 

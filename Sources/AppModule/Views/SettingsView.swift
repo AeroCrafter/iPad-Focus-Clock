@@ -32,7 +32,7 @@ struct SettingsView: View {
                     }
                     SettingsValueRow(symbol: "clock", title: model.settings.language == .chinese ? "默认专注" : "Default focus", detail: model.text.minuteValue(model.settings.defaultDurationMinutes)) {
                         Menu {
-                            ForEach([25, 50, 90], id: \.self) { minutes in
+                            ForEach(FocusDurationPolicy.options, id: \.self) { minutes in
                                 Button(model.text.minuteValue(minutes)) {
                                     model.updateSettings { $0.defaultDurationMinutes = minutes }
                                 }

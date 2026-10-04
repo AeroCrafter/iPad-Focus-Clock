@@ -591,6 +591,7 @@ struct AppText {
         }
     }
     var chooseTime: String { language == .chinese ? "选择专注时长" : "Choose your time" }
+    var customDuration: String { language == .chinese ? "选择其他时长" : "Choose another duration" }
     var fullLock: String { language == .chinese ? "完全锁定" : "Full Lock" }
     var quietMode: String { language == .chinese ? "安静模式" : "Quiet Mode" }
     var startFocus: String { language == .chinese ? "开始专注" : "Start Focus" }
