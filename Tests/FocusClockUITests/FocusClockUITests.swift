@@ -116,6 +116,19 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["history-session-duration"].waitForExistence(timeout: 5))
     }
 
+    func testHistoryRangesAreReachable() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+        app.buttons["page-history"].tap()
+
+        for range in ["today", "yesterday", "week", "month", "year", "older"] {
+            let button = app.buttons["history-range-\(range)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
+    }
+
     func testDashboardPagesAreReachable() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]

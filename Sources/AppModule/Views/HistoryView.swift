@@ -70,6 +70,7 @@ private struct HistoryRangePicker: View {
                 }
                 .focusGlassButton()
                 .tint(model.historyRange == range ? FocusClockTheme.accent : .clear)
+                .accessibilityIdentifier("history-range-\(range.rawValue)")
             }
         }
         .padding(6)
