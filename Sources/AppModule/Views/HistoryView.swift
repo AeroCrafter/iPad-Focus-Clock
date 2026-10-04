@@ -132,8 +132,7 @@ private struct FocusSessionRow: View {
     }
 
     private func durationString(_ seconds: TimeInterval) -> String {
-        let minutes = Int(seconds.rounded()) / 60
-        return model.text.minuteValue(minutes)
+        model.text.durationValue(Int(seconds.rounded()))
     }
 }
 

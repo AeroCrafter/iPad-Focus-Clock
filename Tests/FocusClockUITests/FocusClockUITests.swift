@@ -113,7 +113,9 @@ final class FocusClockUITests: XCTestCase {
         app.buttons["page-history"].tap()
 
         XCTAssertTrue(app.staticTexts["history-session-time"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["history-session-duration"].waitForExistence(timeout: 5))
+        let duration = app.staticTexts.matching(identifier: "history-session-duration").firstMatch
+        XCTAssertTrue(duration.waitForExistence(timeout: 5))
+        XCTAssertTrue(duration.label.contains("sec"))
     }
 
     func testHistoryRangesAreReachable() {

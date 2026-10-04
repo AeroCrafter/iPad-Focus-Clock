@@ -552,6 +552,9 @@ struct AppText {
     }
 
     func durationValue(_ seconds: Int) -> String {
+        if seconds < 60 {
+            return language == .chinese ? "\(seconds) 秒" : "\(seconds) sec"
+        }
         let minutes = seconds / 60
         if minutes >= 60 {
             return language == .chinese
