@@ -104,7 +104,7 @@ public enum QuoteLibrary {
             $0.language == language &&
             $0.isVerified &&
             $0.isSafe &&
-            $0.source?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false &&
+            hasUsableSource($0.source) &&
             acceptsCustom($0.text, maximumLength: maximumLength)
         }
     }
@@ -140,5 +140,16 @@ public enum QuoteLibrary {
             !lowercased.contains("https://") &&
             !lowercased.contains("www.") &&
             !lowercased.contains("://")
+    }
+
+    private static func hasUsableSource(_ source: String?) -> Bool {
+        guard let source else { return false }
+        let normalized = source.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard normalized.isEmpty == false, normalized.count <= 120 else { return false }
+
+        let placeholders = ["unknown", "unknown source", "unverified", "n/a", "na", "none", "anonymous"]
+        return placeholders.contains(normalized) == false &&
+            normalized.hasPrefix("unknown ") == false &&
+            normalized.hasPrefix("source unavailable") == false
     }
 }

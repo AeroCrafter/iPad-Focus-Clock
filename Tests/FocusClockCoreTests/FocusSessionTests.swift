@@ -303,6 +303,19 @@ func quoteSearchQueriesAreNormalized() {
     #expect(!QuoteSearchPolicy.shouldSearch(" \n\t"))
 }
 
+@Test("quote filtering rejects placeholder provenance")
+func quoteFilteringRejectsPlaceholderProvenance() {
+    let candidate = QuoteCandidate(
+        text: "A calm next step.",
+        source: "Unknown",
+        language: .english,
+        isVerified: true,
+        isSafe: true
+    )
+
+    #expect(QuoteLibrary.filtered([candidate], language: .english).isEmpty)
+}
+
 @Test("history range returns newest matching sessions first")
 func historyRangeFiltersAndSorts() {
     let calendar = Calendar(identifier: .gregorian)
