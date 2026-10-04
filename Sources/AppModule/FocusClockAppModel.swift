@@ -72,6 +72,7 @@ final class FocusClockAppModel: ObservableObject {
     private var lifecycle = FocusSessionLifecycle()
     private var tickTask: Task<Void, Never>?
     private var appRequestedGuidedAccess = false
+    private var skipGuidedAccessForCurrentSession = false
 
     init(
         sessionStore: FocusSessionStore = .init(fileURL: FocusClockAppModel.defaultURL("sessions.json")),
@@ -180,11 +181,13 @@ final class FocusClockAppModel: ObservableObject {
             showProtectionPreflight = true
             return
         }
+        skipGuidedAccessForCurrentSession = false
         beginFocus()
     }
 
     func continueInAppFocus() {
         showProtectionPreflight = false
+        skipGuidedAccessForCurrentSession = true
         beginFocus()
     }
 
@@ -218,12 +221,14 @@ final class FocusClockAppModel: ObservableObject {
             mode: selectedMode,
             background: settings.background,
             quote: quoteText.isEmpty ? nil : quoteText,
-            customLivePhotoAssetIdentifier: settings.customLivePhotoAssetIdentifier
+            customLivePhotoAssetIdentifier: settings.customLivePhotoAssetIdentifier,
+            userChoseInAppOnly: skipGuidedAccessForCurrentSession
         ))
         now = startedAt
         page = .focus
         showEndConfirmation = false
         startTicking()
+        guard skipGuidedAccessForCurrentSession == false else { return }
         requestGuidedAccessIfNeeded()
     }
 
@@ -403,6 +408,7 @@ final class FocusClockAppModel: ObservableObject {
         tickTask = nil
         now = endedAt
         releaseGuidedAccessIfNeeded()
+        skipGuidedAccessForCurrentSession = false
     }
 
     private static func defaultURL(_ filename: String) -> URL {
@@ -507,8 +513,11 @@ final class FocusClockAppModel: ObservableObject {
         )
         now = restoredAt
         page = .focus
+        skipGuidedAccessForCurrentSession = snapshot.userChoseInAppOnly
         startTicking()
-        requestGuidedAccessIfNeeded()
+        if skipGuidedAccessForCurrentSession == false {
+            requestGuidedAccessIfNeeded()
+        }
     }
 }
 

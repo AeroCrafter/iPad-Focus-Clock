@@ -10,9 +10,10 @@ public enum FocusProtectionState: String, Equatable, Sendable {
 public enum FocusProtectionPolicy {
     public static func shouldRequestGuidedAccess(
         for mode: FocusMode,
-        currentlyEnabled: Bool
+        currentlyEnabled: Bool,
+        userChoseInAppOnly: Bool = false
     ) -> Bool {
-        mode == .fullLock && !currentlyEnabled
+        mode == .fullLock && !currentlyEnabled && !userChoseInAppOnly
     }
 
     public static func shouldReleaseGuidedAccess(requestedByApp: Bool) -> Bool {

@@ -7,6 +7,7 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
     public let background: FocusBackground
     public let quote: String?
     public let customLivePhotoAssetIdentifier: String?
+    public let userChoseInAppOnly: Bool
 
     public init(
         startedAt: Date,
@@ -14,7 +15,8 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
         mode: FocusMode,
         background: FocusBackground,
         quote: String?,
-        customLivePhotoAssetIdentifier: String? = nil
+        customLivePhotoAssetIdentifier: String? = nil,
+        userChoseInAppOnly: Bool = false
     ) {
         self.startedAt = startedAt
         self.plannedDuration = plannedDuration
@@ -22,6 +24,7 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
         self.background = background
         self.quote = quote
         self.customLivePhotoAssetIdentifier = customLivePhotoAssetIdentifier
+        self.userChoseInAppOnly = userChoseInAppOnly
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -31,6 +34,7 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
         case background
         case quote
         case customLivePhotoAssetIdentifier
+        case userChoseInAppOnly
     }
 
     public init(from decoder: Decoder) throws {
@@ -41,7 +45,8 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
             mode: try container.decode(FocusMode.self, forKey: .mode),
             background: try container.decode(FocusBackground.self, forKey: .background),
             quote: try container.decodeIfPresent(String.self, forKey: .quote),
-            customLivePhotoAssetIdentifier: try container.decodeIfPresent(String.self, forKey: .customLivePhotoAssetIdentifier)
+            customLivePhotoAssetIdentifier: try container.decodeIfPresent(String.self, forKey: .customLivePhotoAssetIdentifier),
+            userChoseInAppOnly: try container.decodeIfPresent(Bool.self, forKey: .userChoseInAppOnly) ?? false
         )
     }
 }
