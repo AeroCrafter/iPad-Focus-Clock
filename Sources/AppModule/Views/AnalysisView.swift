@@ -51,11 +51,18 @@ struct AnalysisView: View {
             .padding(.horizontal, 32)
             .padding(.vertical, 10)
         }
+        .onAppear {
+            guard model.settings.aiSuggestions else { return }
+            Task { await model.generateAISuggestion() }
+        }
+        .onChange(of: model.analysisRange) { _, _ in
+            guard model.settings.aiSuggestions else { return }
+            Task { await model.generateAISuggestion() }
+        }
     }
 
     private func formatDuration(_ seconds: Int) -> String {
-        let minutes = seconds / 60
-        return minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
+        model.text.durationValue(seconds)
     }
 }
 
@@ -94,7 +101,7 @@ private struct FocusBarChart: View {
             return (0..<7).map { index in
                 let start = calendar.date(byAdding: .day, value: index - 6, to: today) ?? today
                 let end = calendar.date(byAdding: .day, value: 1, to: start) ?? tomorrow
-                return ChartBucket(start: start, end: end, label: ["M", "T", "W", "T", "F", "S", "S"][index])
+                return ChartBucket(start: start, end: end, label: model.text.weekdays[index])
             }
         }
     }
@@ -112,7 +119,7 @@ private struct FocusBarChart: View {
                 Text(model.text.focusTime)
                     .font(.headline)
                 Spacer()
-                Text(model.settings.language == .chinese ? "分钟" : "min")
+                Text(model.text.minuteShort)
                     .font(.caption)
                     .foregroundStyle(FocusClockTheme.secondaryText)
             }
@@ -143,6 +150,7 @@ private struct FocusBarChart: View {
     private func monthLabel(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.setLocalizedDateFormatFromTemplate("MMM")
+        formatter.locale = Locale(identifier: model.settings.language == .chinese ? "zh_CN" : "en_US")
         return formatter.string(from: date)
     }
 }
@@ -169,7 +177,7 @@ private struct CompletionDonut: View {
                     VStack(spacing: 1) {
                         Text("\(Int(completedRatio * 100))%")
                             .font(.title2.weight(.semibold))
-                        Text("completed")
+                        Text(model.text.completedWord)
                             .font(.caption)
                             .foregroundStyle(FocusClockTheme.secondaryText)
                     }
@@ -240,17 +248,16 @@ private struct ActivityHeatmap: View {
             HStack {
                 Text(model.text.focusActivity).font(.headline)
                 Spacer()
-                Text("Less  ▪︎ ▪︎ ▪︎ ▪︎  More")
+                Text("\(model.text.activityLess)  ▪︎ ▪︎ ▪︎ ▪︎  \(model.text.activityMore)")
                     .font(.caption)
                     .foregroundStyle(FocusClockTheme.secondaryText)
             }
 
             HStack(alignment: .top, spacing: 9) {
                 VStack(spacing: 10) {
-                    Text("6 AM")
-                    Text("12 PM")
-                    Text("6 PM")
-                    Text("12 AM")
+                    ForEach(model.text.activitySlots, id: \.self) { slot in
+                        Text(slot)
+                    }
                 }
                 .font(.caption2)
                 .foregroundStyle(FocusClockTheme.secondaryText)
@@ -258,7 +265,7 @@ private struct ActivityHeatmap: View {
 
                 ForEach(0..<7, id: \.self) { day in
                     VStack(spacing: 6) {
-                        Text(["M", "T", "W", "T", "F", "S", "S"][day])
+                        Text(model.text.weekdays[day])
                             .font(.caption2)
                             .foregroundStyle(FocusClockTheme.secondaryText)
                         ForEach(0..<4, id: \.self) { slot in
@@ -300,12 +307,32 @@ private struct AIInsightCard: View {
             Label(model.text.aiReady, systemImage: "sparkles")
                 .font(.headline)
                 .foregroundStyle(FocusClockTheme.accent)
-            Text(stats.totalCount == 0 ? "Complete a session to reveal your focus pattern." : "Your longest sessions happen before noon.")
-                .font(.title3.weight(.medium))
-                .fixedSize(horizontal: false, vertical: true)
-            Text(stats.totalCount == 0 ? "Your personal suggestion will appear here." : "Try scheduling your next deep block at 09:00.")
-                .font(.subheadline)
-                .foregroundStyle(FocusClockTheme.secondaryText)
+            if model.settings.aiSuggestions {
+                Text(stats.totalCount == 0 ? model.text.firstSessionInsight : model.aiSuggestionText)
+                    .font(.title3.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                if stats.totalCount > 0 {
+                    Text(model.text.aiAvailability(model.aiAvailability))
+                        .font(.caption)
+                        .foregroundStyle(FocusClockTheme.faintText)
+                } else {
+                    Text(model.text.firstSessionDetail)
+                        .font(.subheadline)
+                        .foregroundStyle(FocusClockTheme.secondaryText)
+                }
+                Button {
+                    Task { await model.generateAISuggestion() }
+                } label: {
+                    Label(model.aiIsGenerating ? model.text.aiGenerating : model.text.aiRefresh,
+                          systemImage: model.aiIsGenerating ? "progress.indicator" : "arrow.clockwise")
+                        .frame(maxWidth: .infinity, minHeight: 42)
+                }
+                .focusGlassButton()
+            } else {
+                Text(model.text.aiDisabled)
+                    .font(.subheadline)
+                    .foregroundStyle(FocusClockTheme.secondaryText)
+            }
         }
         .padding(24)
         .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)

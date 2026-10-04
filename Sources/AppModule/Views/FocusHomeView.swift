@@ -8,7 +8,7 @@ struct FocusHomeView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 28) {
                 PageHeader(
-                    eyebrow: "FOCUS",
+                    eyebrow: model.text.focus.uppercased(),
                     title: model.text.focus,
                     subtitle: model.settings.language == .chinese ? "给真正重要的事留出空间。" : "Time for what matters."
                 )
@@ -68,7 +68,7 @@ private struct FocusSetupCard: View {
 
             HStack(spacing: 8) {
                 Image(systemName: "photo.on.rectangle.angled")
-                Text("\(model.selectedDurationMinutes) min · \(model.settings.background.title)")
+                Text("\(model.text.minuteValue(model.selectedDurationMinutes)) · \(model.text.backgroundTitle(model.settings.background))")
             }
             .font(.footnote)
             .foregroundStyle(FocusClockTheme.faintText)
@@ -92,7 +92,7 @@ private struct DurationPicker: View {
                             .font(.system(size: 24, weight: .semibold, design: .rounded))
                             .monospacedDigit()
                         if duration == 50 {
-                            Text("min")
+                            Text(model.settings.language == .chinese ? "分钟" : "min")
                                 .font(.caption)
                                 .foregroundStyle(FocusClockTheme.secondaryText)
                         }
@@ -153,30 +153,38 @@ private struct AISuggestionCard: View {
                 .font(.headline)
                 .foregroundStyle(FocusClockTheme.accent)
 
-            Text(model.selectedDurationMinutes >= 90
-                 ? (model.settings.language == .chinese ? "今天适合一次完整的深度专注。" : "Today is a good day for a deep block.")
-                 : (model.settings.language == .chinese ? "用 \(model.selectedDurationMinutes) 分钟建立专注惯性。" : "Focus for \(model.selectedDurationMinutes) minutes to build momentum."))
+            Text(model.text.durationSuggestion(model.selectedDurationMinutes))
                 .font(.title3.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(model.aiSuggestionText)
-                .font(.subheadline)
-                .foregroundStyle(FocusClockTheme.secondaryText)
+            if model.settings.aiSuggestions {
+                Text(model.aiSuggestionText)
+                    .font(.subheadline)
+                    .foregroundStyle(FocusClockTheme.secondaryText)
 
-            Button {
-                Task { await model.generateAISuggestion() }
-            } label: {
-                HStack {
-                    Image(systemName: model.aiIsGenerating ? "progress.indicator" : "sparkles")
-                    Text(model.aiIsGenerating ? "Generating…" : "Refresh AI suggestion")
-                    Spacer()
-                    Image(systemName: "arrow.clockwise")
+                Button {
+                    Task { await model.generateAISuggestion() }
+                } label: {
+                    HStack {
+                        Image(systemName: model.aiIsGenerating ? "progress.indicator" : "sparkles")
+                        Text(model.aiIsGenerating ? model.text.aiGenerating : model.text.aiRefresh)
+                        Spacer()
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
                 }
-                .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 16)
-                .frame(height: 44)
+                .focusGlassButton()
+
+                Text(model.text.aiAvailability(model.aiAvailability))
+                    .font(.caption)
+                    .foregroundStyle(FocusClockTheme.faintText)
+            } else {
+                Text(model.text.aiDisabled)
+                    .font(.subheadline)
+                    .foregroundStyle(FocusClockTheme.secondaryText)
             }
-            .focusGlassButton()
 
             Divider().overlay(Color.white.opacity(0.12))
 
@@ -184,7 +192,7 @@ private struct AISuggestionCard: View {
                 model.page = .settings
             } label: {
                 HStack {
-                    Text(model.settings.language == .chinese ? "为什么这样建议？" : "Why this suggestion?")
+                    Text(model.text.whySuggestion)
                     Spacer()
                     Image(systemName: "chevron.right")
                 }

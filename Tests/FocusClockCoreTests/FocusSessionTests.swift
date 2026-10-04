@@ -118,6 +118,28 @@ func customQuoteValidationIsStrict() {
     #expect(QuoteLibrary.acceptsCustom("Read https://example.com") == false)
 }
 
+@Test("quote filtering rejects unsafe text formats even with approved metadata")
+func quoteFilteringRejectsUnsafeTextFormats() {
+    let candidates = [
+        QuoteCandidate(
+            text: "Line one\nLine two",
+            source: nil,
+            language: .english,
+            isVerified: true,
+            isSafe: true
+        ),
+        QuoteCandidate(
+            text: "Read https://example.com",
+            source: nil,
+            language: .english,
+            isVerified: true,
+            isSafe: true
+        )
+    ]
+
+    #expect(QuoteLibrary.filtered(candidates, language: .english).isEmpty)
+}
+
 @Test("history range returns newest matching sessions first")
 func historyRangeFiltersAndSorts() {
     let calendar = Calendar(identifier: .gregorian)

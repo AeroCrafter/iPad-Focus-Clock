@@ -416,6 +416,112 @@ struct AppText {
     var noSessionsHint: String { language == .chinese ? "完成一次专注后，这里会自动保存。" : "Complete a focus session and it will appear here." }
     var completedVsInterrupted: String { language == .chinese ? "完成与中断" : "Completed vs Interrupted" }
     var aiReady: String { language == .chinese ? "AI 建议" : "AI insight" }
+    var aiRefresh: String { language == .chinese ? "刷新 AI 建议" : "Refresh AI suggestion" }
+    var aiGenerating: String { language == .chinese ? "正在生成…" : "Generating…" }
+    var whySuggestion: String { language == .chinese ? "为什么这样建议？" : "Why this suggestion?" }
+    var completedWord: String { language == .chinese ? "完成" : "completed" }
+    var activityLess: String { language == .chinese ? "少" : "Less" }
+    var activityMore: String { language == .chinese ? "多" : "More" }
+    var focusGuidance: String {
+        language == .chinese ? "今天适合一次完整的深度专注。" : "Today is a good day for a deep block."
+    }
+    var aiUnavailable: String {
+        language == .chinese ? "Apple Intelligence 当前不可用，显示本地建议。" : "Apple Intelligence is unavailable; showing local guidance."
+    }
+    var aiDisabled: String { language == .chinese ? "AI 建议已关闭。" : "AI suggestions are off." }
+    var firstSessionInsight: String {
+        language == .chinese ? "完成一次专注后，这里会显示你的节奏。" : "Complete a session to reveal your focus pattern."
+    }
+    var firstSessionDetail: String {
+        language == .chinese ? "你的专属建议会出现在这里。" : "Your personal suggestion will appear here."
+    }
+    var minuteShort: String { language == .chinese ? "分钟" : "min" }
+    var quoteValidationError: String {
+        language == .chinese ? "请保持单行、少于 120 个字符，并移除链接。" : "Use one line, keep it under 120 characters, and remove links."
+    }
+    var aiDraftReview: String {
+        language == .chinese ? "AI 草稿——保存前请自行确认。" : "AI draft — review it before saving."
+    }
+    var customLivePhotoSelected: String {
+        language == .chinese ? "已选择自定义 Live Photo" : "Custom Live Photo selected"
+    }
+    var guidedAccess: String { language == .chinese ? "引导式访问" : "Guided Access" }
+    var systemFocus: String { language == .chinese ? "系统 Focus" : "System Focus" }
+    var enabled: String { language == .chinese ? "已开启" : "Enabled" }
+    var notEnabled: String { language == .chinese ? "未开启" : "Not enabled" }
+    var openIPadSettings: String { language == .chinese ? "打开 iPad 设置" : "Open iPad Settings" }
+    var guidedAccessStep: String {
+        language == .chinese ? "设置 → 辅助功能 → 引导式访问" : "Settings → Accessibility → Guided Access"
+    }
+    var turnOnGuidedAccess: String { language == .chinese ? "开启引导式访问" : "Turn on Guided Access" }
+    var guidedAccessPasscode: String {
+        language == .chinese ? "设置密码或 Face ID，用于结束专注会话。" : "Set a passcode or Face ID for ending a session."
+    }
+    var startGuidedAccess: String { language == .chinese ? "开始专注会话" : "Start a focus session" }
+    var guidedAccessShortcut: String {
+        language == .chinese
+            ? "三击顶部按钮并点按开始；计时结束后用同一快捷操作退出。"
+            : "Triple-click the top button, then tap Start. End it with the same shortcut after the timer is done."
+    }
+    var systemFocusGuide: String {
+        language == .chinese
+            ? "请在 iPad 设置中创建或选择 Focus 以静默通知。Focus Clock 只能保持自己的屏幕常亮，系统通知由 iPadOS 控制。"
+            : "Create or select a Focus mode in iPad Settings to silence notifications. Focus Clock can keep its own screen awake, but iPadOS controls system notifications."
+    }
+    var systemProtection: String { language == .chinese ? "系统保护" : "System protection" }
+    var systemProtectionDone: String { language == .chinese ? "完成" : "Done" }
+    var weekdays: [String] {
+        language == .chinese ? ["一", "二", "三", "四", "五", "六", "日"] : ["M", "T", "W", "T", "F", "S", "S"]
+    }
+    var activitySlots: [String] {
+        language == .chinese ? ["06 点", "12 点", "18 点", "24 点"] : ["6 AM", "12 PM", "6 PM", "12 AM"]
+    }
+
+    func minuteValue(_ value: Int) -> String {
+        language == .chinese ? "\(value) 分钟" : "\(value) min"
+    }
+
+    func durationSuggestion(_ minutes: Int) -> String {
+        if minutes >= 90 { return focusGuidance }
+        return language == .chinese
+            ? "用 \(minutes) 分钟建立专注惯性。"
+            : "Focus for \(minutes) minutes to build momentum."
+    }
+
+    func durationValue(_ seconds: Int) -> String {
+        let minutes = seconds / 60
+        if minutes >= 60 {
+            return language == .chinese
+                ? "\(minutes / 60) 小时 \(minutes % 60) 分钟"
+                : "\(minutes / 60)h \(minutes % 60)m"
+        }
+        return minuteValue(minutes)
+    }
+
+    func modeTitle(_ mode: FocusMode) -> String {
+        switch mode {
+        case .fullLock: fullLock
+        case .quietMode: quietMode
+        }
+    }
+
+    func backgroundTitle(_ background: FocusBackground) -> String {
+        switch background {
+        case .coast: language == .chinese ? "海岸" : "Coast"
+        case .forest: language == .chinese ? "森林" : "Forest"
+        case .sunrise: language == .chinese ? "日出" : "Sunrise"
+        case .charcoal: language == .chinese ? "炭黑" : "Charcoal"
+        }
+    }
+
+    func aiAvailability(_ availability: FocusIntelligenceAvailability) -> String {
+        switch availability {
+        case .available:
+            return language == .chinese ? "Apple Intelligence 可用" : "Apple Intelligence ready"
+        case .unavailable:
+            return aiUnavailable
+        }
+    }
 
     func rangeTitle(_ range: HistoryRange) -> String {
         switch range {
@@ -453,9 +559,9 @@ struct AppText {
     var quoteStudio: String { language == .chinese ? "名言工作室" : "Quote studio" }
     var quoteStudioSubtitle: String { language == .chinese ? "选择专注时显示的内容。" : "Choose what appears during focus." }
     var aiCurated: String { language == .chinese ? "AI 筛选" : "AI curated" }
-    var attributionChecked: String { language == .chinese ? "来源已检查" : "Attribution checked" }
+    var attributionChecked: String { language == .chinese ? "内容已审核" : "Approved for use" }
     var userEdited: String { language == .chinese ? "用户已编辑" : "User edited" }
-    var verifiedQuoteDetail: String { language == .chinese ? "这条名言已通过使用前筛选。" : "This quote has been filtered before use." }
+    var verifiedQuoteDetail: String { language == .chinese ? "这条内容已通过安全与格式筛选。" : "This quote passed safety and format checks before use." }
     var userQuoteDetail: String { language == .chinese ? "保存后将按你的文字原样显示。" : "Custom text will be shown exactly as you save it." }
     var copyQuote: String { language == .chinese ? "复制名言" : "Copy quote" }
     var copied: String { language == .chinese ? "已复制" : "Copied" }

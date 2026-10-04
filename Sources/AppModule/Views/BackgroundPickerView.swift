@@ -27,7 +27,7 @@ struct BackgroundPickerView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 8) {
                                     BackgroundThumbnail(background: background)
-                                    Text(background.title)
+                                    Text(model.text.backgroundTitle(background))
                                         .font(.caption.weight(.medium))
                                 }
                                 .padding(8)
@@ -38,9 +38,11 @@ struct BackgroundPickerView: View {
                         }
                     }
 
-                    if let data = model.customBackgroundData {
+                    if model.customBackgroundData != nil || model.settings.customLivePhotoAssetIdentifier != nil {
                         HStack {
-                            Text(model.text.customPhotoSelected)
+                            Text(model.customBackgroundData == nil
+                                 ? model.text.customLivePhotoSelected
+                                 : model.text.customPhotoSelected)
                             Spacer()
                             Button(model.text.remove) { model.clearCustomBackground() }
                                 .foregroundStyle(FocusClockTheme.coral)
@@ -48,7 +50,12 @@ struct BackgroundPickerView: View {
                         .font(.subheadline)
                         .padding(18)
                         .focusGlassCard(radius: 18)
-                        .background(CustomPreview(data: data).clipShape(RoundedRectangle(cornerRadius: 18)))
+                        .background {
+                            if let data = model.customBackgroundData {
+                                CustomPreview(data: data)
+                                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                            }
+                        }
                     }
 
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {

@@ -66,7 +66,7 @@ struct QuoteStudioView: View {
 
                         Button {
                             guard QuoteLibrary.acceptsCustom(draft) else {
-                                validationMessage = "Use one line, keep it under 120 characters, and remove links."
+                                validationMessage = model.text.quoteValidationError
                                 return
                             }
                             validationMessage = nil
@@ -99,9 +99,9 @@ struct QuoteStudioView: View {
                         Task {
                             if let generated = await model.generateAIQuoteDraft() {
                                 draft = generated
-                                validationMessage = "AI draft — review it before saving."
+                                validationMessage = model.text.aiDraftReview
                             } else {
-                                validationMessage = "Apple Intelligence is not available right now."
+                                validationMessage = model.text.aiUnavailable
                             }
                         }
                     } label: {

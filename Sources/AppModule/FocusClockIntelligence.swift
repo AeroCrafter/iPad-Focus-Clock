@@ -62,7 +62,10 @@ enum FocusClockIntelligence {
 
     static func acceptsSuggestion(_ value: String) -> Bool {
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !text.isEmpty && text.count <= 120 && !text.contains("http") && !text.contains("\n")
+        return QuoteLibrary.acceptsCustom(text) &&
+            !text.contains("\"") &&
+            !text.contains("“") &&
+            !text.contains("”")
     }
 
     static func generateSuggestion(stats: FocusStats, language: AppLanguage) async -> String? {

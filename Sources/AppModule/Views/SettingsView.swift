@@ -12,12 +12,12 @@ struct SettingsView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 22) {
                 PageHeader(
-                    eyebrow: "PREFERENCES",
+                    eyebrow: model.text.preferences.uppercased(),
                     title: model.text.settings,
                     subtitle: model.settings.language == .chinese ? "让专注变成适合你的样子。" : "Make focus feel like yours."
                 )
 
-                SettingsGroup(title: model.settings.language == .chinese ? "偏好" : "Preferences") {
+                SettingsGroup(title: model.text.preferences) {
                     SettingsValueRow(symbol: "globe", title: model.settings.language == .chinese ? "语言" : "Language", detail: model.settings.language.title) {
                         Menu {
                             ForEach(AppLanguage.allCases) { language in
@@ -29,36 +29,36 @@ struct SettingsView: View {
                             SettingsValueLabel(value: model.settings.language.title)
                         }
                     }
-                    SettingsValueRow(symbol: "clock", title: model.settings.language == .chinese ? "默认专注" : "Default focus", detail: "\(model.settings.defaultDurationMinutes) min") {
+                    SettingsValueRow(symbol: "clock", title: model.settings.language == .chinese ? "默认专注" : "Default focus", detail: model.text.minuteValue(model.settings.defaultDurationMinutes)) {
                         Menu {
                             ForEach([25, 50, 90], id: \.self) { minutes in
-                                Button("\(minutes) min") {
+                                Button(model.text.minuteValue(minutes)) {
                                     model.updateSettings { $0.defaultDurationMinutes = minutes }
                                 }
                             }
                         } label: {
-                            SettingsValueLabel(value: "\(model.settings.defaultDurationMinutes) min")
+                            SettingsValueLabel(value: model.text.minuteValue(model.settings.defaultDurationMinutes))
                         }
                     }
                 }
 
-                SettingsGroup(title: model.settings.language == .chinese ? "专注行为" : "Focus behavior") {
-                    SettingsValueRow(symbol: "lock", title: model.settings.language == .chinese ? "锁定模式" : "Lock mode", detail: model.selectedMode.title) {
+                SettingsGroup(title: model.text.focusBehavior) {
+                    SettingsValueRow(symbol: "lock", title: model.settings.language == .chinese ? "锁定模式" : "Lock mode", detail: model.text.modeTitle(model.settings.defaultMode)) {
                         Menu {
                             ForEach(FocusMode.allCases) { mode in
-                                Button(mode.title) {
+                                Button(model.text.modeTitle(mode)) {
                                     model.updateSettings { $0.defaultMode = mode }
                                 }
                             }
                         } label: {
-                            SettingsValueLabel(value: model.settings.defaultMode.title)
+                            SettingsValueLabel(value: model.text.modeTitle(model.settings.defaultMode))
                         }
                     }
-                    SettingsValueRow(symbol: "photo", title: model.settings.language == .chinese ? "背景" : "Background", detail: model.settings.background.title) {
+                    SettingsValueRow(symbol: "photo", title: model.settings.language == .chinese ? "背景" : "Background", detail: model.text.backgroundTitle(model.settings.background)) {
                         Button {
                             showBackgroundPicker = true
                         } label: {
-                            SettingsValueLabel(value: model.settings.background.title)
+                            SettingsValueLabel(value: model.text.backgroundTitle(model.settings.background))
                         }
                         .focusGlassButton()
                     }
@@ -89,7 +89,7 @@ struct SettingsView: View {
                     onOpen: { showProtectionGuide = true }
                 )
 
-                SettingsGroup(title: model.settings.language == .chinese ? "智能能力" : "Intelligence") {
+                SettingsGroup(title: model.text.intelligence) {
                     SettingsToggleRow(symbol: "sparkles", title: model.settings.language == .chinese ? "AI 建议" : "AI suggestions", isOn: Binding(
                         get: { model.settings.aiSuggestions },
                         set: { value in model.updateSettings { $0.aiSuggestions = value } }
@@ -140,6 +140,7 @@ struct SettingsView: View {
                 guidedAccessEnabled: model.guidedAccessEnabled,
                 systemFocusEnabled: model.systemFocusEnabled
             )
+                .environmentObject(model)
                 .presentationDetents([.large])
         }
         .onAppear {
@@ -167,7 +168,7 @@ private struct SystemProtectionCard: View {
                     .foregroundStyle(guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.accent)
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(model.settings.language == .chinese ? "系统保护" : "System protection")
+                    Text(model.text.systemProtection)
                         .font(.body.weight(.semibold))
                     Text(statusText)
                         .font(.caption)
@@ -197,6 +198,7 @@ private struct SystemProtectionCard: View {
 }
 
 private struct FocusProtectionGuideView: View {
+    @EnvironmentObject private var model: FocusClockAppModel
     @Environment(\.dismiss) private var dismiss
     let guidedAccessEnabled: Bool
     let systemFocusEnabled: Bool
@@ -206,26 +208,26 @@ private struct FocusProtectionGuideView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     GuideStatusRow(
-                        title: "Guided Access",
-                        detail: guidedAccessEnabled ? "Enabled" : "Not enabled",
+                        title: model.text.guidedAccess,
+                        detail: guidedAccessEnabled ? model.text.enabled : model.text.notEnabled,
                         tint: guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
                         symbol: guidedAccessEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
                     )
                     GuideStatusRow(
-                        title: "System Focus",
-                        detail: systemFocusEnabled ? "Enabled" : "Not enabled",
+                        title: model.text.systemFocus,
+                        detail: systemFocusEnabled ? model.text.enabled : model.text.notEnabled,
                         tint: systemFocusEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
                         symbol: systemFocusEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
                     )
 
-                    GuideStep(number: "1", title: "Open iPad Settings", detail: "Settings → Accessibility → Guided Access")
-                    GuideStep(number: "2", title: "Turn on Guided Access", detail: "Set a passcode or Face ID for ending a session.")
-                    GuideStep(number: "3", title: "Start a focus session", detail: "Triple-click the top button, then tap Start. End it with the same shortcut after the timer is done.")
+                    GuideStep(number: "1", title: model.text.openIPadSettings, detail: model.text.guidedAccessStep)
+                    GuideStep(number: "2", title: model.text.turnOnGuidedAccess, detail: model.text.guidedAccessPasscode)
+                    GuideStep(number: "3", title: model.text.startGuidedAccess, detail: model.text.guidedAccessShortcut)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Label("System Focus", systemImage: "moon.fill")
+                        Label(model.text.systemFocus, systemImage: "moon.fill")
                             .font(.headline)
-                        Text("Create or select a Focus mode in iPad Settings to silence notifications. Focus Clock can keep its own screen awake, but iPadOS controls system notifications.")
+                        Text(model.text.systemFocusGuide)
                             .font(.subheadline)
                             .foregroundStyle(FocusClockTheme.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -236,10 +238,10 @@ private struct FocusProtectionGuideView: View {
                 .padding(28)
             }
             .background(FocusClockTheme.pageGradient)
-            .navigationTitle("System protection")
+            .navigationTitle(model.text.systemProtection)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    Button(model.text.systemProtectionDone) { dismiss() }
                 }
             }
         }

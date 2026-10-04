@@ -86,7 +86,7 @@ private struct FocusSessionRow: View {
                 .font(.body.weight(.medium))
                 .frame(width: 78, alignment: .leading)
 
-            Label(session.mode.title, systemImage: session.mode == .fullLock ? "lock.fill" : "moon.fill")
+            Label(model.text.modeTitle(session.mode), systemImage: session.mode == .fullLock ? "lock.fill" : "moon.fill")
                 .foregroundStyle(FocusClockTheme.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -115,7 +115,7 @@ private struct FocusSessionRow: View {
 
     private func durationString(_ seconds: TimeInterval) -> String {
         let minutes = Int(seconds.rounded()) / 60
-        return "\(minutes) min"
+        return model.text.minuteValue(minutes)
     }
 }
 
@@ -136,8 +136,7 @@ private struct HistorySummary: View {
     }
 
     private var formattedMinutes: String {
-        let minutes = stats.focusedSeconds / 60
-        return minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes) min"
+        model.text.durationValue(stats.focusedSeconds)
     }
 }
 
