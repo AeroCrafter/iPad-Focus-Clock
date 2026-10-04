@@ -40,6 +40,37 @@ func interruptedSessionDoesNotBecomeCompleted() {
     #expect(stats.focusedSeconds == 1_000)
 }
 
+@Test("mode summary compares counts and focus time by lock mode")
+func modeSummaryComparesLockModes() {
+    let sessions = [
+        FocusSession(
+            startedAt: Date(timeIntervalSince1970: 100),
+            endedAt: Date(timeIntervalSince1970: 1_600),
+            plannedDuration: 1_500,
+            elapsedDuration: 1_500,
+            mode: .fullLock,
+            status: .completed,
+            quote: nil
+        ),
+        FocusSession(
+            startedAt: Date(timeIntervalSince1970: 2_000),
+            endedAt: Date(timeIntervalSince1970: 2_600),
+            plannedDuration: 1_500,
+            elapsedDuration: 600,
+            mode: .quietMode,
+            status: .interrupted,
+            quote: nil
+        )
+    ]
+
+    let summary = FocusAnalytics(sessions: sessions).modeSummary(for: .all)
+
+    #expect(summary.first(where: { $0.mode == .fullLock })?.sessionCount == 1)
+    #expect(summary.first(where: { $0.mode == .fullLock })?.focusedSeconds == 1_500)
+    #expect(summary.first(where: { $0.mode == .quietMode })?.interruptedCount == 1)
+    #expect(summary.first(where: { $0.mode == .quietMode })?.focusedSeconds == 600)
+}
+
 @Test("timer reaches completion exactly once")
 func timerCompletesAtZero() {
     var timer = FocusTimerEngine(duration: 120)

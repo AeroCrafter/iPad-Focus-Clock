@@ -88,6 +88,27 @@ public struct FocusStats: Equatable, Sendable {
     public var totalCount: Int { completedCount + interruptedCount }
 }
 
+public struct FocusModeStats: Equatable, Sendable {
+    public let mode: FocusMode
+    public let completedCount: Int
+    public let interruptedCount: Int
+    public let focusedSeconds: Int
+
+    public init(
+        mode: FocusMode,
+        completedCount: Int,
+        interruptedCount: Int,
+        focusedSeconds: Int
+    ) {
+        self.mode = mode
+        self.completedCount = completedCount
+        self.interruptedCount = interruptedCount
+        self.focusedSeconds = focusedSeconds
+    }
+
+    public var sessionCount: Int { completedCount + interruptedCount }
+}
+
 public struct FocusAnalytics: Sendable {
     public let sessions: [FocusSession]
 
@@ -108,6 +129,25 @@ public struct FocusAnalytics: Sendable {
                 total += Int(session.elapsedDuration.rounded())
             }
         )
+    }
+
+    public func modeSummary(
+        for range: HistoryRange,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [FocusModeStats] {
+        let filtered = sessions(for: range, now: now, calendar: calendar)
+        return FocusMode.allCases.map { mode in
+            let modeSessions = filtered.filter { $0.mode == mode }
+            return FocusModeStats(
+                mode: mode,
+                completedCount: modeSessions.filter { $0.status == .completed }.count,
+                interruptedCount: modeSessions.filter { $0.status == .interrupted }.count,
+                focusedSeconds: modeSessions.reduce(into: 0) { total, session in
+                    total += Int(session.elapsedDuration.rounded())
+                }
+            )
+        }
     }
 
     public func sessions(

@@ -41,6 +41,11 @@ struct AnalysisView: View {
                     AnalysisMetric(value: "\(stats.interruptedCount)", label: model.text.interrupted, symbol: "xmark", tint: FocusClockTheme.coral)
                 }
 
+                ModeComparisonCard(
+                    stats: FocusAnalytics(sessions: model.sessions)
+                        .modeSummary(for: model.analysisRange, now: model.now)
+                )
+
                 HStack(alignment: .top, spacing: 18) {
                     ActivityHeatmap(sessions: model.sessions, now: model.now)
                     AIInsightCard(stats: stats)
@@ -235,6 +240,61 @@ private struct AnalysisMetric: View {
         .padding(16)
         .frame(maxWidth: .infinity)
         .focusGlassCard(radius: 22)
+    }
+}
+
+private struct ModeComparisonCard: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+    let stats: [FocusModeStats]
+
+    private var maximumSeconds: Int {
+        max(stats.map(\.focusedSeconds).max() ?? 0, 1)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(model.text.modeComparison)
+                .font(.headline)
+
+            HStack(spacing: 14) {
+                ForEach(stats, id: \.mode) { stat in
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 8) {
+                            Image(systemName: stat.mode == .fullLock ? "lock.fill" : "moon.fill")
+                                .foregroundStyle(stat.mode == .fullLock ? FocusClockTheme.accent : FocusClockTheme.mint)
+                            Text(model.text.modeTitle(stat.mode))
+                                .font(.subheadline.weight(.semibold))
+                            Spacer(minLength: 0)
+                            Text("\(stat.sessionCount)")
+                                .font(.title3.weight(.semibold))
+                        }
+
+                        GeometryReader { proxy in
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(stat.mode == .fullLock ? FocusClockTheme.accent : FocusClockTheme.mint)
+                                .frame(
+                                    width: max(10, proxy.size.width * CGFloat(stat.focusedSeconds) / CGFloat(maximumSeconds)),
+                                    height: 8
+                                )
+                        }
+                        .frame(height: 8)
+
+                        HStack {
+                            Text(model.text.durationValue(stat.focusedSeconds))
+                            Spacer()
+                            Text("\(stat.completedCount) / \(stat.interruptedCount)")
+                        }
+                        .font(.caption)
+                        .foregroundStyle(FocusClockTheme.secondaryText)
+                    }
+                    .padding(18)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .focusGlassCard(radius: 20)
+                }
+            }
+        }
+        .padding(22)
+        .focusGlassCard(radius: 26)
     }
 }
 
