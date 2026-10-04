@@ -1,0 +1,222 @@
+import SwiftUI
+import FocusClockCore
+
+struct FocusHomeView: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 28) {
+                PageHeader(
+                    eyebrow: "FOCUS",
+                    title: model.text.focus,
+                    subtitle: model.settings.language == .chinese ? "给真正重要的事留出空间。" : "Time for what matters."
+                )
+
+                HStack(alignment: .top, spacing: 22) {
+                    FocusSetupCard()
+                        .frame(maxWidth: 680)
+
+                    AISuggestionCard()
+                        .frame(maxWidth: 330)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: 1120, alignment: .leading)
+            .padding(.horizontal, 32)
+            .padding(.vertical, 10)
+        }
+    }
+}
+
+private struct FocusSetupCard: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text(model.text.chooseTime)
+                .font(.title3.weight(.semibold))
+
+            DurationPicker()
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text(model.settings.language == .chinese ? "锁定模式" : "Lock mode")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(FocusClockTheme.secondaryText)
+
+                HStack(spacing: 12) {
+                    LockModeButton(mode: .fullLock)
+                    LockModeButton(mode: .quietMode)
+                }
+            }
+
+            Button {
+                model.startFocus()
+            } label: {
+                HStack {
+                    Text(model.text.startFocus)
+                    Spacer()
+                    Image(systemName: "arrow.right")
+                }
+                .font(.title3.weight(.semibold))
+                .padding(.horizontal, 22)
+                .frame(height: 62)
+            }
+            .focusGlassButton(prominent: true)
+            .tint(FocusClockTheme.accent)
+            .accessibilityIdentifier("start-focus")
+
+            HStack(spacing: 8) {
+                Image(systemName: "photo.on.rectangle.angled")
+                Text("(model.selectedDurationMinutes) min · (model.settings.background.title)")
+            }
+            .font(.footnote)
+            .foregroundStyle(FocusClockTheme.faintText)
+        }
+        .padding(28)
+        .focusGlassCard(radius: 30)
+    }
+}
+
+private struct DurationPicker: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach([25, 50, 90], id: \.self) { duration in
+                Button {
+                    model.selectedDurationMinutes = duration
+                } label: {
+                    VStack(spacing: 3) {
+                        Text("\(duration)")
+                            .font(.system(size: 24, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                        if duration == 50 {
+                            Text("min")
+                                .font(.caption)
+                                .foregroundStyle(FocusClockTheme.secondaryText)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 68)
+                }
+                .focusGlassButton()
+                .tint(model.selectedDurationMinutes == duration ? FocusClockTheme.accent : .clear)
+            }
+        }
+        .padding(6)
+        .focusGlassCard(radius: 20)
+    }
+}
+
+private struct LockModeButton: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+    let mode: FocusMode
+
+    var isSelected: Bool { model.selectedMode == mode }
+
+    var body: some View {
+        Button {
+            model.selectedMode = mode
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: mode == .fullLock ? "lock.fill" : "moon.fill")
+                    .font(.title3)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(mode == .fullLock ? model.text.fullLock : model.text.quietMode)
+                        .font(.subheadline.weight(.semibold))
+                    Text(mode == .fullLock
+                         ? (model.settings.language == .chinese ? "隐藏通知" : "Hide notifications")
+                         : (model.settings.language == .chinese ? "保持安静" : "Keep it quiet"))
+                        .font(.caption)
+                        .foregroundStyle(FocusClockTheme.secondaryText)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? FocusClockTheme.accent : FocusClockTheme.secondaryText)
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .multilineTextAlignment(.leading)
+        }
+        .focusGlassButton()
+        .tint(isSelected ? FocusClockTheme.accent.opacity(0.72) : .clear)
+    }
+}
+
+private struct AISuggestionCard: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Label(model.settings.language == .chinese ? "AI 建议" : "AI suggestion", systemImage: "sparkles")
+                .font(.headline)
+                .foregroundStyle(FocusClockTheme.accent)
+
+            Text(model.selectedDurationMinutes >= 90
+                 ? (model.settings.language == .chinese ? "今天适合一次完整的深度专注。" : "Today is a good day for a deep block.")
+                 : (model.settings.language == .chinese ? "用 \(model.selectedDurationMinutes) 分钟建立专注惯性。" : "Focus for \(model.selectedDurationMinutes) minutes to build momentum."))
+                .font(.title3.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(model.aiSuggestionText)
+                .font(.subheadline)
+                .foregroundStyle(FocusClockTheme.secondaryText)
+
+            Button {
+                Task { await model.generateAISuggestion() }
+            } label: {
+                HStack {
+                    Image(systemName: model.aiIsGenerating ? "progress.indicator" : "sparkles")
+                    Text(model.aiIsGenerating ? "Generating…" : "Refresh AI suggestion")
+                    Spacer()
+                    Image(systemName: "arrow.clockwise")
+                }
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+            }
+            .focusGlassButton()
+
+            Divider().overlay(Color.white.opacity(0.12))
+
+            Button {
+                model.page = .settings
+            } label: {
+                HStack {
+                    Text(model.settings.language == .chinese ? "为什么这样建议？" : "Why this suggestion?")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .frame(height: 48)
+            }
+            .focusGlassButton()
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, minHeight: 252, alignment: .topLeading)
+        .focusGlassCard(radius: 28)
+    }
+}
+
+struct PageHeader: View {
+    let eyebrow: String
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(eyebrow)
+                .font(.caption.weight(.bold))
+                .tracking(3.2)
+                .foregroundStyle(FocusClockTheme.accent)
+            Text(title)
+                .font(.system(size: 42, weight: .bold, design: .rounded))
+            Text(subtitle)
+                .font(.title3)
+                .foregroundStyle(FocusClockTheme.secondaryText)
+        }
+    }
+}

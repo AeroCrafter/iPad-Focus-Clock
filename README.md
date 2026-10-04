@@ -1,0 +1,18 @@
+# Focus Clock
+
+An iPad-first focus timer built with SwiftUI and the iPadOS 26 Liquid Glass APIs.
+
+## Structure
+
+- `Sources/FocusClockCore`: timer, settings, quote filtering, session persistence, and analytics.
+- `Sources/AppModule`: iPad UI, focus flow, history, analysis, settings, photo picker, and Apple Intelligence adapter.
+- `Tests/FocusClockCoreTests`: deterministic behavior tests.
+
+## Verify
+
+```sh
+./Scripts/run-tests.sh
+xcodebuild -scheme FocusClock -destination 'generic/platform=iOS Simulator' build
+```
+
+The app keeps the display awake while a session is active when that preference is enabled. iPadOS does not allow an ordinary app to force-lock the device or globally suppress system notifications; the current focus screen is an in-app constrained mode, and those system capabilities remain separate entitlement/API work.

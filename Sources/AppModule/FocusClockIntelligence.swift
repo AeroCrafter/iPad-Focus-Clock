@@ -1,0 +1,87 @@
+import Foundation
+import FocusClockCore
+
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
+
+enum FocusIntelligenceAvailability: Equatable {
+    case available
+    case unavailable(String)
+
+    var label: String {
+        switch self {
+        case .available: "Apple Intelligence ready"
+        case .unavailable(let reason): reason
+        }
+    }
+}
+
+enum FocusClockIntelligence {
+    static var availability: FocusIntelligenceAvailability {
+#if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            switch SystemLanguageModel.default.availability {
+            case .available:
+                return .available
+            case .unavailable(let reason):
+                return .unavailable("Apple Intelligence unavailable: \(String(describing: reason))")
+            }
+        }
+#endif
+        return .unavailable("Apple Intelligence is unavailable on this device.")
+    }
+
+    static func suggestionPrompt(stats: FocusStats, language: AppLanguage) -> String {
+        let locale = language == .chinese ? "Chinese" : "English"
+        return """
+        Return one concise focus suggestion in \(locale), no more than 120 characters.
+        Use only these facts: completed sessions \(stats.completedCount), interrupted sessions \(stats.interruptedCount), focused seconds \(stats.focusedSeconds).
+        Do not invent a diagnosis, schedule, or personal fact. Do not use bullet points.
+        """
+    }
+
+    static func fallbackSuggestion(stats: FocusStats, language: AppLanguage) -> String {
+        if language == .chinese {
+            if stats.interruptedCount > stats.completedCount {
+                return "把下一次专注缩短到 25 分钟，先重新建立连续性。"
+            }
+            if stats.completedCount == 0 {
+                return "从 25 分钟开始，先完成一次完整专注。"
+            }
+            return "你已经形成节奏，可以把下一次专注安排在精力最稳定的时段。"
+        }
+        if stats.interruptedCount > stats.completedCount {
+            return "Try a 25-minute block next to rebuild continuity."
+        }
+        if stats.completedCount == 0 {
+            return "Start with 25 minutes and complete one uninterrupted block."
+        }
+        return "You have a rhythm. Schedule the next block when your energy is most stable."
+    }
+
+    static func acceptsSuggestion(_ value: String) -> Bool {
+        let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !text.isEmpty && text.count <= 120 && !text.contains("http") && !text.contains("\n")
+    }
+
+    static func generateSuggestion(stats: FocusStats, language: AppLanguage) async -> String? {
+#if canImport(FoundationModels)
+        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability {
+            do {
+                let session = LanguageModelSession(instructions: """
+                    You are a quiet, practical focus coach inside an iPad timer.
+                    Use only facts provided by the app. Never make medical claims, never invent facts,
+                    and return exactly one concise sentence without bullets or quotation marks.
+                    """)
+                let response = try await session.respond(to: suggestionPrompt(stats: stats, language: language))
+                let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                if acceptsSuggestion(text) { return text }
+            } catch {
+                return nil
+            }
+        }
+#endif
+        return nil
+    }
+}

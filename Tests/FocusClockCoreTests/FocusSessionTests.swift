@@ -1,0 +1,137 @@
+import Foundation
+import Testing
+@testable import FocusClockCore
+
+@Test("completed sessions contribute planned focus time")
+func completedSessionContributesToStats() {
+    let session = FocusSession(
+        startedAt: Date(timeIntervalSince1970: 100),
+        endedAt: Date(timeIntervalSince1970: 3_100),
+        plannedDuration: 3_000,
+        elapsedDuration: 3_000,
+        mode: .fullLock,
+        status: .completed,
+        quote: "The quiet mind sees the next step."
+    )
+
+    let stats = FocusAnalytics(sessions: [session]).summary(for: .all)
+
+    #expect(stats.completedCount == 1)
+    #expect(stats.interruptedCount == 0)
+    #expect(stats.focusedSeconds == 3_000)
+}
+
+@Test("interrupted sessions are counted without inflating completed focus")
+func interruptedSessionDoesNotBecomeCompleted() {
+    let session = FocusSession(
+        startedAt: Date(timeIntervalSince1970: 100),
+        endedAt: Date(timeIntervalSince1970: 1_100),
+        plannedDuration: 3_000,
+        elapsedDuration: 1_000,
+        mode: .quietMode,
+        status: .interrupted,
+        quote: nil
+    )
+
+    let stats = FocusAnalytics(sessions: [session]).summary(for: .all)
+
+    #expect(stats.completedCount == 0)
+    #expect(stats.interruptedCount == 1)
+    #expect(stats.focusedSeconds == 1_000)
+}
+
+@Test("timer reaches completion exactly once")
+func timerCompletesAtZero() {
+    var timer = FocusTimerEngine(duration: 120)
+    timer.start()
+
+    #expect(timer.advance(by: 119) == false)
+    #expect(timer.remainingSeconds == 1)
+    #expect(timer.advance(by: 1) == true)
+    #expect(timer.remainingSeconds == 0)
+    #expect(timer.isRunning == false)
+    #expect(timer.advance(by: 1) == false)
+}
+
+@Test("quote library keeps only verified concise English quotes")
+func quoteLibraryFiltersCandidates() {
+    let quotes = QuoteLibrary.candidates.filter {
+        $0.language == .english
+    }
+
+    let filtered = QuoteLibrary.filtered(quotes, language: .english)
+
+    #expect(filtered.isEmpty == false)
+    #expect(filtered.allSatisfy { $0.isVerified && $0.isSafe && $0.text.count <= 120 })
+}
+
+@Test("session store round trips sessions")
+func sessionStoreRoundTripsSessions() throws {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("focus-clock-\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+
+    let session = FocusSession(
+        startedAt: Date(timeIntervalSince1970: 100),
+        endedAt: Date(timeIntervalSince1970: 200),
+        plannedDuration: 120,
+        elapsedDuration: 100,
+        mode: .fullLock,
+        status: .interrupted,
+        quote: "Keep going."
+    )
+
+    let store = FocusSessionStore(fileURL: url)
+    try store.save([session])
+
+    #expect(try store.load() == [session])
+}
+
+@Test("settings store round trips language and focus defaults")
+func settingsStoreRoundTripsPreferences() throws {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("focus-clock-settings-\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+
+    let settings = FocusSettings(
+        language: .chinese,
+        defaultDurationMinutes: 90,
+        defaultMode: .quietMode,
+        background: .sunrise,
+        keepScreenAwake: false,
+        aiSuggestions: false
+    )
+    let store = FocusSettingsStore(fileURL: url)
+    try store.save(settings)
+
+    #expect(try store.load() == settings)
+}
+
+@Test("history range returns newest matching sessions first")
+func historyRangeFiltersAndSorts() {
+    let calendar = Calendar(identifier: .gregorian)
+    let now = Date(timeIntervalSince1970: 86_400 * 20 + 3_600)
+    let yesterday = FocusSession(
+        startedAt: Date(timeIntervalSince1970: 86_400 * 19 + 2_000),
+        endedAt: Date(timeIntervalSince1970: 86_400 * 19 + 3_000),
+        plannedDuration: 1_000,
+        elapsedDuration: 1_000,
+        mode: .fullLock,
+        status: .completed,
+        quote: nil
+    )
+    let today = FocusSession(
+        startedAt: Date(timeIntervalSince1970: 86_400 * 20 + 1_000),
+        endedAt: Date(timeIntervalSince1970: 86_400 * 20 + 2_000),
+        plannedDuration: 1_000,
+        elapsedDuration: 1_000,
+        mode: .fullLock,
+        status: .completed,
+        quote: nil
+    )
+
+    let sessions = FocusAnalytics(sessions: [yesterday, today])
+        .sessions(for: .week, now: now, calendar: calendar)
+
+    #expect(sessions.map(\.id) == [today.id, yesterday.id])
+}

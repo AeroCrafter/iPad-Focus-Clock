@@ -1,0 +1,287 @@
+import Combine
+import Foundation
+import FocusClockCore
+
+@MainActor
+final class FocusClockAppModel: ObservableObject {
+    enum Page: String, CaseIterable, Identifiable {
+        case focus
+        case history
+        case analysis
+        case settings
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .focus: "Focus"
+            case .history: "History"
+            case .analysis: "Analysis"
+            case .settings: "Settings"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .focus: "house"
+            case .history: "chart.bar"
+            case .analysis: "chart.pie"
+            case .settings: "gearshape"
+            }
+        }
+    }
+
+    struct ActiveSession {
+        let startedAt: Date
+        let plannedDuration: TimeInterval
+        let mode: FocusMode
+        let background: FocusBackground
+        let backgroundData: Data?
+        let quote: String?
+    }
+
+    @Published var page: Page = .focus
+    @Published var selectedDurationMinutes: Int
+    @Published var selectedMode: FocusMode
+    @Published var settings: FocusSettings
+    @Published private(set) var sessions: [FocusSession]
+    @Published private(set) var now = Date()
+    @Published private(set) var customBackgroundData: Data?
+    @Published private(set) var activeSession: ActiveSession?
+    @Published var showEndConfirmation = false
+    @Published var historyRange: HistoryRange = .today
+    @Published var analysisRange: HistoryRange = .week
+    @Published var quoteText: String
+    @Published private(set) var aiSuggestionText: String
+    @Published private(set) var aiIsGenerating = false
+    @Published private(set) var aiAvailability: FocusIntelligenceAvailability
+
+    private let sessionStore: FocusSessionStore
+    private let settingsStore: FocusSettingsStore
+    private var tickTask: Task<Void, Never>?
+
+    init(
+        sessionStore: FocusSessionStore = .init(fileURL: FocusClockAppModel.defaultURL("sessions.json")),
+        settingsStore: FocusSettingsStore = .init(fileURL: FocusClockAppModel.defaultURL("settings.json"))
+    ) {
+        self.sessionStore = sessionStore
+        self.settingsStore = settingsStore
+
+        let loadedSettings = (try? settingsStore.load()) ?? FocusSettings()
+        settings = loadedSettings
+        selectedDurationMinutes = loadedSettings.defaultDurationMinutes
+        selectedMode = loadedSettings.defaultMode
+        let loadedSessions = (try? sessionStore.load()) ?? []
+        sessions = loadedSessions
+        customBackgroundData = try? Data(contentsOf: FocusClockAppModel.defaultURL("background.jpg"))
+        quoteText = QuoteLibrary.suggestion(for: loadedSettings.language)?.text ?? "The quiet mind sees the next step."
+        aiSuggestionText = FocusClockIntelligence.fallbackSuggestion(
+            stats: FocusAnalytics(sessions: loadedSessions).summary(for: .week),
+            language: loadedSettings.language
+        )
+        aiAvailability = FocusClockIntelligence.availability
+    }
+
+    deinit {
+        tickTask?.cancel()
+    }
+
+    var text: AppText { AppText(language: settings.language) }
+
+    var isFocusing: Bool { activeSession != nil }
+
+    var remainingSeconds: Int {
+        guard let activeSession else { return 0 }
+        return max(0, Int(ceil(activeSession.plannedDuration - elapsedSeconds)))
+    }
+
+    var elapsedSeconds: TimeInterval {
+        guard let activeSession else { return 0 }
+        return min(activeSession.plannedDuration, max(0, now.timeIntervalSince(activeSession.startedAt)))
+    }
+
+    var focusProgress: Double {
+        guard let activeSession, activeSession.plannedDuration > 0 else { return 0 }
+        return min(1, max(0, elapsedSeconds / activeSession.plannedDuration))
+    }
+
+    var activeBackground: FocusBackground {
+        activeSession?.background ?? settings.background
+    }
+
+    var activeBackgroundData: Data? {
+        activeSession?.backgroundData ?? customBackgroundData
+    }
+
+    var activeMode: FocusMode {
+        activeSession?.mode ?? selectedMode
+    }
+
+    var activeQuote: String? {
+        activeSession?.quote ?? quoteText
+    }
+
+    func startFocus() {
+        guard activeSession == nil else { return }
+        let startedAt = Date()
+        let duration = TimeInterval(selectedDurationMinutes * 60)
+        activeSession = ActiveSession(
+            startedAt: startedAt,
+            plannedDuration: duration,
+            mode: selectedMode,
+            background: settings.background,
+            backgroundData: customBackgroundData,
+            quote: quoteText.isEmpty ? nil : quoteText
+        )
+        now = startedAt
+        page = .focus
+        showEndConfirmation = false
+        startTicking()
+    }
+
+    func requestEndFocus() {
+        guard activeSession != nil else { return }
+        showEndConfirmation = true
+    }
+
+    func continueFocus() {
+        showEndConfirmation = false
+    }
+
+    func endFocus() {
+        finish(status: .interrupted)
+    }
+
+    func updateSettings(_ update: (inout FocusSettings) -> Void) {
+        update(&settings)
+        selectedDurationMinutes = settings.defaultDurationMinutes
+        selectedMode = settings.defaultMode
+        quoteText = QuoteLibrary.suggestion(for: settings.language)?.text ?? quoteText
+        try? settingsStore.save(settings)
+    }
+
+    func saveSettings() {
+        try? settingsStore.save(settings)
+    }
+
+    func resetSettings() {
+        settings = FocusSettings()
+        selectedDurationMinutes = settings.defaultDurationMinutes
+        selectedMode = settings.defaultMode
+        quoteText = QuoteLibrary.suggestion(for: settings.language)?.text ?? quoteText
+        saveSettings()
+    }
+
+    func refreshQuote() {
+        let candidates = QuoteLibrary.filtered(QuoteLibrary.candidates, language: settings.language)
+        guard candidates.isEmpty == false else { return }
+        let next = candidates.first { $0.text != quoteText } ?? candidates[0]
+        quoteText = next.text
+    }
+
+    func generateAISuggestion() async {
+        guard !aiIsGenerating else { return }
+        aiIsGenerating = true
+        defer { aiIsGenerating = false }
+
+        let stats = summary(for: analysisRange)
+        if let generated = await FocusClockIntelligence.generateSuggestion(
+            stats: stats,
+            language: settings.language
+        ) {
+            aiSuggestionText = generated
+        } else {
+            aiSuggestionText = FocusClockIntelligence.fallbackSuggestion(
+                stats: stats,
+                language: settings.language
+            )
+        }
+    }
+
+    func replaceQuote(_ value: String) {
+        quoteText = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func saveCustomBackground(_ data: Data) {
+        customBackgroundData = data
+        let url = FocusClockAppModel.defaultURL("background.jpg")
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+    }
+
+    func clearCustomBackground() {
+        customBackgroundData = nil
+        try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
+    }
+
+    func summary(for range: HistoryRange) -> FocusStats {
+        FocusAnalytics(sessions: sessions).summary(for: range, now: now)
+    }
+
+    private func startTicking() {
+        tickTask?.cancel()
+        tickTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                guard let self else { return }
+                self.now = Date()
+                if self.remainingSeconds == 0 {
+                    self.finish(status: .completed)
+                }
+            }
+        }
+    }
+
+    private func finish(status: FocusSessionStatus) {
+        guard let activeSession else { return }
+        let endedAt = Date()
+        let elapsed = status == .completed
+            ? activeSession.plannedDuration
+            : min(activeSession.plannedDuration, max(0, endedAt.timeIntervalSince(activeSession.startedAt)))
+        let session = FocusSession(
+            startedAt: activeSession.startedAt,
+            endedAt: endedAt,
+            plannedDuration: activeSession.plannedDuration,
+            elapsedDuration: elapsed,
+            mode: activeSession.mode,
+            status: status,
+            quote: activeSession.quote
+        )
+        sessions.append(session)
+        try? sessionStore.save(sessions)
+        self.activeSession = nil
+        showEndConfirmation = false
+        tickTask?.cancel()
+        tickTask = nil
+        now = endedAt
+    }
+
+    private static func defaultURL(_ filename: String) -> URL {
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("FocusClock", isDirectory: true)
+        return directory.appendingPathComponent(filename)
+    }
+}
+
+struct AppText {
+    let language: AppLanguage
+
+    var focus: String { language == .chinese ? "专注" : "Focus" }
+    var history: String { language == .chinese ? "记录" : "History" }
+    var analysis: String { language == .chinese ? "分析" : "Analysis" }
+    var settings: String { language == .chinese ? "设置" : "Settings" }
+    var chooseTime: String { language == .chinese ? "选择专注时长" : "Choose your time" }
+    var fullLock: String { language == .chinese ? "完全锁定" : "Full Lock" }
+    var quietMode: String { language == .chinese ? "安静模式" : "Quiet Mode" }
+    var startFocus: String { language == .chinese ? "开始专注" : "Start Focus" }
+    var endFocus: String { language == .chinese ? "结束专注？" : "End focus?" }
+    var continueFocus: String { language == .chinese ? "继续专注" : "Continue focus" }
+    var endSession: String { language == .chinese ? "结束本次专注" : "End session" }
+    var interruptedNotice: String {
+        language == .chinese ? "本次专注将被记录为中断。" : "This session will be saved as interrupted."
+    }
+    var stayPresent: String { language == .chinese ? "保持当下。" : "Stay present." }
+    var notificationsHidden: String { language == .chinese ? "通知已隐藏" : "Notifications hidden" }
+    var focusActivity: String { language == .chinese ? "专注活跃度" : "Focus activity" }
+    var aiInsight: String { language == .chinese ? "AI 洞察" : "AI insight" }
+}

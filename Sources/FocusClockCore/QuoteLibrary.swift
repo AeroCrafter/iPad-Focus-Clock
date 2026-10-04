@@ -1,0 +1,91 @@
+import Foundation
+
+public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
+    case english
+    case chinese
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .english: "English"
+        case .chinese: "中文"
+        }
+    }
+}
+
+public struct QuoteCandidate: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public let text: String
+    public let source: String?
+    public let language: AppLanguage
+    public let isVerified: Bool
+    public let isSafe: Bool
+
+    public init(
+        id: UUID = UUID(),
+        text: String,
+        source: String?,
+        language: AppLanguage,
+        isVerified: Bool,
+        isSafe: Bool
+    ) {
+        self.id = id
+        self.text = text
+        self.source = source
+        self.language = language
+        self.isVerified = isVerified
+        self.isSafe = isSafe
+    }
+}
+
+public enum QuoteLibrary {
+    public static let candidates: [QuoteCandidate] = [
+        QuoteCandidate(
+            text: "The quiet mind sees the next step.",
+            source: nil,
+            language: .english,
+            isVerified: true,
+            isSafe: true
+        ),
+        QuoteCandidate(
+            text: "Small steps make a calmer you.",
+            source: nil,
+            language: .english,
+            isVerified: true,
+            isSafe: true
+        ),
+        QuoteCandidate(
+            text: "让每一步都回到当下。",
+            source: nil,
+            language: .chinese,
+            isVerified: true,
+            isSafe: true
+        ),
+        QuoteCandidate(
+            text: "An unverified quote that must never ship.",
+            source: "Unknown",
+            language: .english,
+            isVerified: false,
+            isSafe: true
+        )
+    ]
+
+    public static func filtered(
+        _ candidates: [QuoteCandidate],
+        language: AppLanguage,
+        maximumLength: Int = 120
+    ) -> [QuoteCandidate] {
+        candidates.filter {
+            $0.language == language &&
+            $0.isVerified &&
+            $0.isSafe &&
+            !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            $0.text.count <= maximumLength
+        }
+    }
+
+    public static func suggestion(for language: AppLanguage) -> QuoteCandidate? {
+        filtered(candidates, language: language).first
+    }
+}

@@ -1,0 +1,46 @@
+import Foundation
+
+public enum FocusBackground: String, CaseIterable, Codable, Sendable, Identifiable {
+    case coast
+    case forest
+    case sunrise
+    case charcoal
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .coast: "Coast"
+        case .forest: "Forest"
+        case .sunrise: "Sunrise"
+        case .charcoal: "Charcoal"
+        }
+    }
+
+    public var isLive: Bool { self == .coast }
+}
+
+public struct FocusSettings: Codable, Equatable, Sendable {
+    public var language: AppLanguage
+    public var defaultDurationMinutes: Int
+    public var defaultMode: FocusMode
+    public var background: FocusBackground
+    public var keepScreenAwake: Bool
+    public var aiSuggestions: Bool
+
+    public init(
+        language: AppLanguage = .english,
+        defaultDurationMinutes: Int = 50,
+        defaultMode: FocusMode = .fullLock,
+        background: FocusBackground = .coast,
+        keepScreenAwake: Bool = true,
+        aiSuggestions: Bool = true
+    ) {
+        self.language = language
+        self.defaultDurationMinutes = defaultDurationMinutes
+        self.defaultMode = defaultMode
+        self.background = background
+        self.keepScreenAwake = keepScreenAwake
+        self.aiSuggestions = aiSuggestions
+    }
+}

@@ -1,0 +1,130 @@
+import SwiftUI
+
+#if os(iOS)
+import UIKit
+#endif
+
+struct FocusClockRootView: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        Group {
+            if model.isFocusing {
+                FocusSessionView()
+            } else {
+                DashboardShellView()
+            }
+        }
+        .background(FocusClockTheme.background)
+        .preferredColorScheme(.dark)
+#if os(iOS)
+        .statusBarHidden(model.isFocusing)
+        .persistentSystemOverlays(model.isFocusing ? .hidden : .automatic)
+#endif
+        .animation(.easeInOut(duration: 0.25), value: model.isFocusing)
+        .onAppear { updateIdleTimer() }
+        .onChange(of: model.isFocusing) { _, _ in updateIdleTimer() }
+        .onChange(of: model.settings.keepScreenAwake) { _, _ in updateIdleTimer() }
+        .onDisappear {
+#if os(iOS)
+            UIApplication.shared.isIdleTimerDisabled = false
+#endif
+        }
+    }
+
+    private func updateIdleTimer() {
+#if os(iOS)
+        UIApplication.shared.isIdleTimerDisabled = model.isFocusing && model.settings.keepScreenAwake
+#endif
+    }
+}
+
+private struct DashboardShellView: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        HStack(spacing: 0) {
+            NavigationRail()
+                .frame(width: 148)
+
+            Rectangle()
+                .fill(Color.white.opacity(0.08))
+                .frame(width: 1)
+
+            Group {
+                switch model.page {
+                case .focus:
+                    FocusHomeView()
+                case .history:
+                    HistoryView()
+                case .analysis:
+                    AnalysisView()
+                case .settings:
+                    SettingsView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(.leading, 24)
+        .padding(.trailing, 32)
+        .padding(.vertical, 28)
+        .background(FocusClockTheme.pageGradient)
+    }
+}
+
+private struct NavigationRail: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        VStack(spacing: 20) {
+            ZStack {
+                Circle()
+                    .fill(FocusClockTheme.accent.opacity(0.12))
+                    .frame(width: 48, height: 48)
+                Image(systemName: "circle.dotted")
+                    .font(.system(size: 23, weight: .medium))
+                    .foregroundStyle(FocusClockTheme.accent)
+            }
+            .padding(.bottom, 18)
+
+            ForEach(FocusClockAppModel.Page.allCases) { page in
+                Button {
+                    model.page = page
+                } label: {
+                    VStack(spacing: 8) {
+                        Image(systemName: page.symbol)
+                            .font(.system(size: 21, weight: .medium))
+                            .frame(height: 24)
+                        Text(model.localizedTitle(for: page))
+                            .font(.system(size: 13, weight: .medium))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .foregroundStyle(model.page == page ? .white : FocusClockTheme.secondaryText)
+                }
+                .focusGlassButton()
+                .tint(model.page == page ? FocusClockTheme.accent : .clear)
+            }
+
+            Spacer()
+
+            Text("FOCUS\nCLOCK")
+                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .tracking(2.2)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(FocusClockTheme.faintText)
+        }
+        .padding(.vertical, 8)
+    }
+}
+
+private extension FocusClockAppModel {
+    func localizedTitle(for page: Page) -> String {
+        switch page {
+        case .focus: text.focus
+        case .history: text.history
+        case .analysis: text.analysis
+        case .settings: text.settings
+        }
+    }
+}
