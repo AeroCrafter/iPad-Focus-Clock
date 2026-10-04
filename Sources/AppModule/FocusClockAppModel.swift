@@ -220,10 +220,16 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     func resetSettings() {
-        settings = FocusSettings()
+        let resetPlan = FocusSettingsResetPlan()
+        settings = resetPlan.settings
         selectedDurationMinutes = settings.defaultDurationMinutes
         selectedMode = settings.defaultMode
-        quoteText = QuoteLibrary.suggestion(for: settings.language)?.text ?? quoteText
+        quoteText = QuoteLibrary.suggestion(for: settings.language)?.text ?? "The quiet mind sees the next step."
+        if resetPlan.removesCustomAssets {
+            customBackgroundData = nil
+            customLivePhoto = nil
+            try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
+        }
         saveSettings()
     }
 

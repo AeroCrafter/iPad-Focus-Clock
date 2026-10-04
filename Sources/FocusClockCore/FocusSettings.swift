@@ -14,6 +14,16 @@ public enum FocusDurationPolicy {
     }
 }
 
+public struct FocusSettingsResetPlan: Equatable, Sendable {
+    public let settings: FocusSettings
+    public let removesCustomAssets: Bool
+
+    public init() {
+        settings = FocusSettings()
+        removesCustomAssets = true
+    }
+}
+
 public enum FocusBackground: String, CaseIterable, Codable, Sendable, Identifiable {
     case coast
     case forest

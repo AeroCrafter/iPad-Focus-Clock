@@ -173,6 +173,15 @@ func settingsDecodingNormalizesDuration() throws {
     #expect(settings.defaultDurationMinutes == 180)
 }
 
+@Test("reset plan clears custom quote and background assets")
+func resetPlanClearsUserPreferences() {
+    let plan = FocusSettingsResetPlan()
+
+    #expect(plan.settings.customQuote == nil)
+    #expect(plan.settings.customLivePhotoAssetIdentifier == nil)
+    #expect(plan.removesCustomAssets)
+}
+
 @Test("custom quote validation rejects empty, multiline, and linked text")
 func customQuoteValidationIsStrict() {
     #expect(QuoteLibrary.acceptsCustom("A quiet next step.") == true)
