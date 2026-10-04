@@ -3,6 +3,7 @@ import FocusClockCore
 
 struct HistoryView: View {
     @EnvironmentObject private var model: FocusClockAppModel
+    @State private var selectedSession: FocusSession?
 
     private var filteredSessions: [FocusSession] {
         FocusAnalytics(sessions: model.sessions).sessions(for: model.historyRange, now: model.now)
@@ -31,7 +32,9 @@ struct HistoryView: View {
                             .font(.title3.weight(.semibold))
 
                         ForEach(filteredSessions) { session in
-                            FocusSessionRow(session: session)
+                            FocusSessionRow(session: session) {
+                                selectedSession = session
+                            }
                         }
                     }
                     .padding(24)
@@ -43,6 +46,11 @@ struct HistoryView: View {
             .frame(maxWidth: 1120, alignment: .leading)
             .padding(.horizontal, 32)
             .padding(.vertical, 10)
+        }
+        .sheet(item: $selectedSession) { session in
+            HistorySessionDetailView(session: session)
+                .environmentObject(model)
+                .presentationDetents([.large])
         }
     }
 }
@@ -72,39 +80,44 @@ private struct HistoryRangePicker: View {
 private struct FocusSessionRow: View {
     @EnvironmentObject private var model: FocusClockAppModel
     let session: FocusSession
+    let onSelect: () -> Void
 
     var body: some View {
-        HStack(spacing: 18) {
-            Text(timeString(session.startedAt))
-                .font(.system(size: 22, weight: .medium, design: .rounded))
-                .monospacedDigit()
-                .frame(width: 82, alignment: .leading)
+        Button(action: onSelect) {
+            HStack(spacing: 18) {
+                Text(timeString(session.startedAt))
+                    .font(.system(size: 22, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .frame(width: 82, alignment: .leading)
 
-            Divider().frame(height: 28)
+                Divider().frame(height: 28)
 
-            Text(durationString(session.elapsedDuration))
-                .font(.body.weight(.medium))
-                .frame(width: 78, alignment: .leading)
+                Text(durationString(session.elapsedDuration))
+                    .font(.body.weight(.medium))
+                    .frame(width: 78, alignment: .leading)
 
-            Label(model.text.modeTitle(session.mode), systemImage: session.mode == .fullLock ? "lock.fill" : "moon.fill")
-                .foregroundStyle(FocusClockTheme.secondaryText)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Label(model.text.modeTitle(session.mode), systemImage: session.mode == .fullLock ? "lock.fill" : "moon.fill")
+                    .foregroundStyle(FocusClockTheme.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(session.status == .completed ? FocusClockTheme.mint : FocusClockTheme.coral)
-                    .frame(width: 10, height: 10)
-                Text(session.status == .completed ? model.text.completed : model.text.interrupted)
-                    .foregroundStyle(session.status == .completed ? FocusClockTheme.mint : FocusClockTheme.coral)
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(session.status == .completed ? FocusClockTheme.mint : FocusClockTheme.coral)
+                        .frame(width: 10, height: 10)
+                    Text(session.status == .completed ? model.text.completed : model.text.interrupted)
+                        .foregroundStyle(session.status == .completed ? FocusClockTheme.mint : FocusClockTheme.coral)
+                }
+                .font(.subheadline.weight(.medium))
+
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(FocusClockTheme.secondaryText)
             }
-            .font(.subheadline.weight(.medium))
-
-            Image(systemName: "chevron.right")
-                .foregroundStyle(FocusClockTheme.secondaryText)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 66)
         }
-        .padding(.horizontal, 18)
-        .frame(minHeight: 66)
-        .focusGlassCard(radius: 18)
+        .focusGlassButton()
+        .tint(.clear)
+        .accessibilityIdentifier("history-session")
     }
 
     private func timeString(_ date: Date) -> String {
@@ -116,6 +129,89 @@ private struct FocusSessionRow: View {
     private func durationString(_ seconds: TimeInterval) -> String {
         let minutes = Int(seconds.rounded()) / 60
         return model.text.minuteValue(minutes)
+    }
+}
+
+private struct HistorySessionDetailView: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+    @Environment(\.dismiss) private var dismiss
+    let session: FocusSession
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(model.text.sessionDetail)
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .accessibilityIdentifier("session-detail")
+
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(session.status == .completed ? FocusClockTheme.mint : FocusClockTheme.coral)
+                            .frame(width: 10, height: 10)
+                        Text(session.status == .completed ? model.text.completed : model.text.interrupted)
+                            .font(.headline)
+                            .foregroundStyle(session.status == .completed ? FocusClockTheme.mint : FocusClockTheme.coral)
+                    }
+
+                    VStack(spacing: 0) {
+                        DetailRow(title: model.text.startedAt, value: dateString(session.startedAt))
+                        DetailRow(title: model.text.endedAt, value: dateString(session.endedAt))
+                        DetailRow(title: model.text.plannedDuration, value: durationString(session.plannedDuration))
+                        DetailRow(title: model.text.actualDuration, value: durationString(session.elapsedDuration))
+                        DetailRow(title: model.text.mode, value: model.text.modeTitle(session.mode))
+                    }
+                    .padding(.horizontal, 18)
+                    .focusGlassCard(radius: 22)
+
+                    if let quote = session.quote, quote.isEmpty == false {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(model.text.quoteSource)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(FocusClockTheme.faintText)
+                            Text(quote)
+                                .font(.title3.weight(.medium))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(22)
+                        .focusGlassCard(radius: 22)
+                    }
+                }
+                .padding(28)
+            }
+            .background(FocusClockTheme.pageGradient)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(model.text.done) { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func dateString(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd  HH:mm"
+        return formatter.string(from: date)
+    }
+
+    private func durationString(_ seconds: TimeInterval) -> String {
+        model.text.durationValue(Int(seconds.rounded()))
+    }
+}
+
+private struct DetailRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(FocusClockTheme.secondaryText)
+            Spacer()
+            Text(value)
+                .font(.body.weight(.medium))
+        }
+        .frame(minHeight: 54)
     }
 }
 
