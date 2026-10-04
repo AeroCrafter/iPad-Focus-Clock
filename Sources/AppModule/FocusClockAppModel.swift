@@ -58,6 +58,7 @@ final class FocusClockAppModel: ObservableObject {
     @Published private(set) var aiSuggestionText: String
     @Published private(set) var aiIsGenerating = false
     @Published private(set) var aiAvailability: FocusIntelligenceAvailability
+    @Published private(set) var quoteDraftIsGenerating = false
 
     private let sessionStore: FocusSessionStore
     private let settingsStore: FocusSettingsStore
@@ -211,6 +212,13 @@ final class FocusClockAppModel: ObservableObject {
                 language: settings.language
             )
         }
+    }
+
+    func generateAIQuoteDraft() async -> String? {
+        guard !quoteDraftIsGenerating else { return nil }
+        quoteDraftIsGenerating = true
+        defer { quoteDraftIsGenerating = false }
+        return await FocusClockIntelligence.generateQuoteDraft(language: settings.language)
     }
 
     func replaceQuote(_ value: String) {

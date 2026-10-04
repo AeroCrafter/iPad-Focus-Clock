@@ -95,6 +95,24 @@ struct QuoteStudioView: View {
                     }
                     .focusGlassButton()
 
+                    Button {
+                        Task {
+                            if let generated = await model.generateAIQuoteDraft() {
+                                draft = generated
+                                validationMessage = "AI draft — review it before saving."
+                            } else {
+                                validationMessage = "Apple Intelligence is not available right now."
+                            }
+                        }
+                    } label: {
+                        Label(
+                            model.quoteDraftIsGenerating ? "Generating AI draft…" : "Generate AI draft",
+                            systemImage: "sparkles"
+                        )
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .focusGlassButton()
+
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Curation rules")
                             .font(.headline)

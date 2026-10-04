@@ -84,4 +84,25 @@ enum FocusClockIntelligence {
 #endif
         return nil
     }
+
+    static func generateQuoteDraft(language: AppLanguage) async -> String? {
+#if canImport(FoundationModels)
+        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability {
+            do {
+                let locale = language == .chinese ? "Chinese" : "English"
+                let session = LanguageModelSession(instructions: """
+                    Write one original, attribution-free focus sentence in \(locale).
+                    It must be calm, concise, safe, and no more than 120 characters.
+                    Do not imitate or attribute any living author. Return only the sentence.
+                    """)
+                let response = try await session.respond(to: "Create a short line that helps someone return to the present moment.")
+                let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                return acceptsSuggestion(text) ? text : nil
+            } catch {
+                return nil
+            }
+        }
+#endif
+        return nil
+    }
 }
