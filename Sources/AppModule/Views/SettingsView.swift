@@ -65,6 +65,7 @@ struct SettingsView: View {
                             SettingsValueLabel(value: model.text.backgroundTitle(model.settings.background))
                         }
                         .focusGlassButton()
+                        .accessibilityIdentifier("background-picker")
                     }
                     SettingsToggleRow(symbol: "sun.max", title: model.settings.language == .chinese ? "保持屏幕常亮" : "Keep screen awake", isOn: Binding(
                         get: { model.settings.keepScreenAwake },

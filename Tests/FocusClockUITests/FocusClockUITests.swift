@@ -337,11 +337,24 @@ final class FocusClockUITests: XCTestCase {
         app.buttons["page-settings"].tap()
         attachScreenshot(named: "04-settings")
 
+        app.buttons["quote-studio"].tap()
+        XCTAssertTrue(app.staticTexts["Focus Clock editorial"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "05-quote-studio")
+        app.buttons["Done"].tap()
+
+        app.buttons["background-picker"].tap()
+        attachScreenshot(named: "06-background-picker")
+        app.buttons["Done"].tap()
+
+        app.buttons["system-protection"].tap()
+        attachScreenshot(named: "07-protection-guide")
+        app.buttons["Done"].tap()
+
         app.buttons["page-focus"].tap()
         app.buttons["start-focus"].tap()
-        attachScreenshot(named: "05-focus-session")
+        attachScreenshot(named: "08-focus-session")
         app.buttons["end-focus"].tap()
-        attachScreenshot(named: "06-end-confirmation")
+        attachScreenshot(named: "09-end-confirmation")
     }
 
     private func attachScreenshot(named name: String) {
