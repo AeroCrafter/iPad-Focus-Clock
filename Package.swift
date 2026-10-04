@@ -38,9 +38,7 @@ products.append(
         supportedDeviceFamilies: [.pad],
         supportedInterfaceOrientations: [
             .landscapeLeft,
-            .landscapeRight,
-            .portrait(.when(deviceFamilies: [.pad])),
-            .portraitUpsideDown(.when(deviceFamilies: [.pad]))
+            .landscapeRight
         ],
         additionalInfoPlistContentFilePath: "AppInfo.plist"
     )
