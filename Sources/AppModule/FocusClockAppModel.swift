@@ -230,17 +230,20 @@ final class FocusClockAppModel: ObservableObject {
 
     func saveCustomBackground(_ data: Data) {
         customBackgroundData = data
+        customLivePhoto = nil
         let url = FocusClockAppModel.defaultURL("background.jpg")
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
     }
 
     func saveCustomLivePhoto(_ livePhoto: PHLivePhoto) {
+        customBackgroundData = nil
         customLivePhoto = livePhoto
     }
 
     func clearCustomBackground() {
         customBackgroundData = nil
+        customLivePhoto = nil
         try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
     }
 
