@@ -220,7 +220,10 @@ func customQuoteValidationIsStrict() {
     #expect(QuoteLibrary.acceptsCustom("A quiet next step.") == true)
     #expect(QuoteLibrary.acceptsCustom("") == false)
     #expect(QuoteLibrary.acceptsCustom("Line one\nLine two") == false)
+    #expect(QuoteLibrary.acceptsCustom("Line one\rLine two") == false)
+    #expect(QuoteLibrary.acceptsCustom("Line one\u{2028}Line two") == false)
     #expect(QuoteLibrary.acceptsCustom("Read https://example.com") == false)
+    #expect(QuoteLibrary.acceptsCustom("Read www.example.com") == false)
 }
 
 @Test("quote filtering rejects unsafe text formats even with approved metadata")

@@ -16,7 +16,7 @@ An iPad-first focus timer built with SwiftUI and the iPadOS 26 Liquid Glass APIs
 - In-app focus lock with X + confirmation, session recovery, Guided Access/System Focus status, and screen-awake preference.
 - Still-photo and Live Photo backgrounds. Active-session snapshots persist a Live Photo asset identifier for recovery.
 - History ranges: today, yesterday, week, month, year, and older, with per-session detail sheets.
-- Analysis includes focus-time bars, completion donut, mode comparison, activity heatmap, and AI guidance.
+- Analysis includes focus-time bars, completion donut, mode comparison, previous-period deltas, activity heatmap, and AI guidance.
 - Quote Studio supports approved local search, provenance display, copy/edit, and Apple Intelligence theme drafts.
 
 ## Verify
@@ -27,7 +27,7 @@ xcodebuild -scheme FocusClock -destination 'generic/platform=iOS Simulator' buil
 xcodebuild -project FocusClock.xcodeproj -scheme FocusClock -destination 'generic/platform=iOS Simulator' test
 ```
 
-The simulator scheme currently covers 23 Core tests and 17 UI tests. The visual regression test stores named screenshots for the dashboard, History, Analysis, Settings, focus session, and termination confirmation in the Xcode result bundle.
+The simulator scheme currently covers 24 Core tests and 23 UI tests. The visual regression test stores named screenshots for the dashboard, History, Analysis, Settings, focus session, and termination confirmation in the Xcode result bundle.
 
 Open `FocusClock.xcodeproj` for the installable iPad App target. The SwiftPM package remains the fast core-test entry point; the Xcode project owns app signing, resources, and device deployment. For a physical iPad, sign in to Xcode Accounts, enable automatic signing for `com.derek.FocusClock`, and then run the `FocusClock` scheme on the connected device.
 
