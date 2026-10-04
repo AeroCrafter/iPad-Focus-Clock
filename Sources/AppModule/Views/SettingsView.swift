@@ -66,7 +66,7 @@ struct SettingsView: View {
                         Button {
                             showBackgroundPicker = true
                         } label: {
-                            SettingsValueLabel(value: model.text.backgroundTitle(model.settings.background))
+                            SettingsValueLabel(value: model.selectedBackgroundTitle)
                         }
                         .focusGlassButton()
                         .accessibilityIdentifier("background-picker")
