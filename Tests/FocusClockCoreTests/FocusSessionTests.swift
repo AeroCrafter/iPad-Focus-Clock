@@ -579,6 +579,28 @@ func lifecycleRefusesEarlyCompletion() {
     #expect(lifecycle.isActive)
 }
 
+@Test("completed sessions use the planned end instead of a delayed callback time")
+func completedSessionUsesPlannedEnd() {
+    let start = Date(timeIntervalSince1970: 25_000)
+    var lifecycle = FocusSessionLifecycle()
+
+    let started = lifecycle.start(
+        at: start,
+        plannedDuration: 60,
+        mode: .quietMode,
+        quote: nil
+    )
+    #expect(started)
+
+    let completed = lifecycle.finish(
+        at: start.addingTimeInterval(125),
+        status: .completed
+    )
+
+    #expect(completed?.endedAt == start.addingTimeInterval(60))
+    #expect(completed?.elapsedDuration == 60)
+}
+
 @Test("session persistence preserves an app departure interruption")
 func sessionPersistencePreservesAppDepartureInterruption() throws {
     let json = """
