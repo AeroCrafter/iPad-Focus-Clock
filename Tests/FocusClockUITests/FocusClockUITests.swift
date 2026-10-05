@@ -421,6 +421,28 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.buttons["default-mode-picker"].waitForExistence(timeout: 5))
     }
 
+    func testLivePhotoExplainsRequiredPersistentAccess() {
+        addUIInterruptionMonitor(withDescription: "Photos permission") { alert in
+            let deny = alert.buttons["Don’t Allow"]
+            guard deny.exists else { return false }
+            deny.tap()
+            return true
+        }
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+        app.buttons["page-settings"].tap()
+        app.buttons["background-picker"].tap()
+
+        let livePhoto = app.buttons["choose-live-photo"]
+        XCTAssertTrue(livePhoto.waitForExistence(timeout: 5))
+        livePhoto.tap()
+        app.tap()
+
+        XCTAssertTrue(app.staticTexts["Photos access required"].waitForExistence(timeout: 5))
+    }
+
     func testCompletionSoundCanBeDisabledInSettings() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]

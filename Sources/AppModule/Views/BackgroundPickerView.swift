@@ -10,6 +10,7 @@ struct BackgroundPickerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showLivePhotoPicker = false
+    @State private var showLivePhotoAccessAlert = false
 
     var body: some View {
         let chooseFromPhotos = model.text.chooseFromPhotos
@@ -76,17 +77,29 @@ struct BackgroundPickerView: View {
                     }
 
                     Button {
-                        showLivePhotoPicker = true
+                        requestPersistentLivePhotoAccess()
                     } label: {
                         Label(model.text.chooseLivePhoto, systemImage: "livephoto")
                             .frame(maxWidth: .infinity, minHeight: 56)
                     }
                     .focusGlassButton()
+                    .accessibilityIdentifier("choose-live-photo")
                     .sheet(isPresented: $showLivePhotoPicker) {
-                        LivePhotoPicker { livePhoto, assetIdentifier in
-                            model.saveCustomLivePhoto(livePhoto, assetIdentifier: assetIdentifier)
-                            showLivePhotoPicker = false
-                        }
+                        LivePhotoPicker(
+                            onPick: { livePhoto, assetIdentifier in
+                                if !model.saveCustomLivePhoto(
+                                    livePhoto,
+                                    assetIdentifier: assetIdentifier
+                                ) {
+                                    showLivePhotoAccessAlert = true
+                                }
+                                showLivePhotoPicker = false
+                            },
+                            onFailure: {
+                                showLivePhotoPicker = false
+                                showLivePhotoAccessAlert = true
+                            }
+                        )
                     }
 
                     HStack {
@@ -112,15 +125,46 @@ struct BackgroundPickerView: View {
                 }
             }
         }
+        .alert(model.text.livePhotoAccessTitle, isPresented: $showLivePhotoAccessAlert) {
+            Button(model.text.openSettings) {
+                guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                UIApplication.shared.open(url)
+            }
+            Button(model.text.cancel, role: .cancel) {}
+        } message: {
+            Text(model.text.livePhotoAccessDetail)
+        }
+    }
+
+    private func requestPersistentLivePhotoAccess() {
+        switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
+        case .authorized, .limited:
+            showLivePhotoPicker = true
+        case .notDetermined:
+            PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
+                Task { @MainActor in
+                    if status == .authorized || status == .limited {
+                        showLivePhotoPicker = true
+                    } else {
+                        showLivePhotoAccessAlert = true
+                    }
+                }
+            }
+        case .denied, .restricted:
+            showLivePhotoAccessAlert = true
+        @unknown default:
+            showLivePhotoAccessAlert = true
+        }
     }
 }
 
 private struct LivePhotoPicker: UIViewControllerRepresentable {
-    let onPick: (PHLivePhoto, String?) -> Void
+    let onPick: (PHLivePhoto, String) -> Void
+    let onFailure: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onPick: onPick, dismiss: dismiss)
+        Coordinator(onPick: onPick, onFailure: onFailure, dismiss: dismiss)
     }
 
     func makeUIViewController(context: Context) -> PHPickerViewController {
@@ -138,8 +182,16 @@ private struct LivePhotoPicker: UIViewControllerRepresentable {
     final class Coordinator: NSObject, PHPickerViewControllerDelegate {
         let callback: LivePhotoCallback
 
-        init(onPick: @escaping (PHLivePhoto, String?) -> Void, dismiss: DismissAction) {
-            callback = LivePhotoCallback(onPick: onPick, dismiss: dismiss)
+        init(
+            onPick: @escaping (PHLivePhoto, String) -> Void,
+            onFailure: @escaping () -> Void,
+            dismiss: DismissAction
+        ) {
+            callback = LivePhotoCallback(
+                onPick: onPick,
+                onFailure: onFailure,
+                dismiss: dismiss
+            )
         }
 
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
@@ -148,10 +200,19 @@ private struct LivePhotoPicker: UIViewControllerRepresentable {
                 return
             }
             let callback = callback
-            let assetIdentifier = results.first?.assetIdentifier
+            guard let assetIdentifier = results.first?.assetIdentifier else {
+                Task { @MainActor in
+                    callback.onFailure()
+                    callback.dismiss()
+                }
+                return
+            }
             provider.loadObject(ofClass: PHLivePhoto.self) { object, _ in
                 guard let livePhoto = object as? PHLivePhoto else {
-                    Task { @MainActor in callback.dismiss() }
+                    Task { @MainActor in
+                        callback.onFailure()
+                        callback.dismiss()
+                    }
                     return
                 }
                 let box = LivePhotoBox(livePhoto)
@@ -165,11 +226,17 @@ private struct LivePhotoPicker: UIViewControllerRepresentable {
 }
 
 private final class LivePhotoCallback: @unchecked Sendable {
-    let onPick: (PHLivePhoto, String?) -> Void
+    let onPick: (PHLivePhoto, String) -> Void
+    let onFailure: () -> Void
     let dismiss: DismissAction
 
-    init(onPick: @escaping (PHLivePhoto, String?) -> Void, dismiss: DismissAction) {
+    init(
+        onPick: @escaping (PHLivePhoto, String) -> Void,
+        onFailure: @escaping () -> Void,
+        dismiss: DismissAction
+    ) {
         self.onPick = onPick
+        self.onFailure = onFailure
         self.dismiss = dismiss
     }
 }

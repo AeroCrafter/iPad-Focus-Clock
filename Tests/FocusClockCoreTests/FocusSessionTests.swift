@@ -149,6 +149,22 @@ func backgroundPolicyRecognizesCustomSources() {
     ))
 }
 
+@Test("live photo persistence requires library access and an asset identifier")
+func livePhotoPersistenceRequiresRestorableAsset() {
+    #expect(LivePhotoPersistencePolicy.canSave(
+        assetIdentifier: "asset-id",
+        libraryReadAccessGranted: true
+    ))
+    #expect(!LivePhotoPersistencePolicy.canSave(
+        assetIdentifier: nil,
+        libraryReadAccessGranted: true
+    ))
+    #expect(!LivePhotoPersistencePolicy.canSave(
+        assetIdentifier: "asset-id",
+        libraryReadAccessGranted: false
+    ))
+}
+
 @Test("timer reaches completion exactly once")
 func timerCompletesAtZero() {
     var timer = FocusTimerEngine(duration: 120)

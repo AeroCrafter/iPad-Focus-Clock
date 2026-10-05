@@ -62,6 +62,18 @@ public enum FocusBackgroundPolicy {
     }
 }
 
+public enum LivePhotoPersistencePolicy {
+    public static func canSave(
+        assetIdentifier: String?,
+        libraryReadAccessGranted: Bool
+    ) -> Bool {
+        guard libraryReadAccessGranted,
+              let assetIdentifier,
+              assetIdentifier.isEmpty == false else { return false }
+        return true
+    }
+}
+
 public struct FocusSettings: Codable, Equatable, Sendable {
     public var language: AppLanguage
     public var defaultDurationSeconds: Int

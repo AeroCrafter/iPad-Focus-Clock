@@ -499,12 +499,22 @@ final class FocusClockAppModel: ObservableObject {
         clearCustomBackground()
     }
 
-    func saveCustomLivePhoto(_ livePhoto: PHLivePhoto, assetIdentifier: String?) {
+    @discardableResult
+    func saveCustomLivePhoto(_ livePhoto: PHLivePhoto, assetIdentifier: String) -> Bool {
+        let authorization = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        let hasLibraryAccess = authorization == .authorized || authorization == .limited
+        guard LivePhotoPersistencePolicy.canSave(
+            assetIdentifier: assetIdentifier,
+            libraryReadAccessGranted: hasLibraryAccess
+        ), PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject != nil else {
+            return false
+        }
         customBackgroundData = nil
         customLivePhoto = livePhoto
         settings.customLivePhotoAssetIdentifier = assetIdentifier
         try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
         saveSettings()
+        return true
     }
 
     func clearCustomBackground() {
@@ -1102,6 +1112,13 @@ struct AppText {
     var remove: String { language == .chinese ? "移除" : "Remove" }
     var chooseFromPhotos: String { language == .chinese ? "从照片选择" : "Choose from Photos" }
     var chooseLivePhoto: String { language == .chinese ? "选择 Live Photo" : "Choose a Live Photo" }
+    var livePhotoAccessTitle: String { language == .chinese ? "需要照片访问权限" : "Photos access required" }
+    var livePhotoAccessDetail: String {
+        language == .chinese
+            ? "为了在 App 重启后继续恢复这张 Live Photo，请允许访问所选照片。"
+            : "Allow access to the selected photo so FocusClock can restore this Live Photo after relaunch."
+    }
+    var openSettings: String { language == .chinese ? "打开设置" : "Open Settings" }
     var motionOn: String { language == .chinese ? "动态效果" : "Motion on" }
     var done: String { language == .chinese ? "完成" : "Done" }
 }
