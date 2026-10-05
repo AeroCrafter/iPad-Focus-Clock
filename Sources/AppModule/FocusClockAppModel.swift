@@ -4,7 +4,15 @@ import Foundation
 import FocusClockCore
 import Intents
 import UIKit
+@preconcurrency import AutomaticAssessmentConfiguration
 @preconcurrency import Photos
+
+enum AssessmentLockStatus: Equatable {
+    case idle
+    case requesting
+    case active
+    case unavailable
+}
 
 @MainActor
 final class FocusClockAppModel: ObservableObject {
@@ -86,7 +94,7 @@ final class FocusClockAppModel: ObservableObject {
     @Published private(set) var aiIsGenerating = false
     @Published private(set) var aiAvailability: FocusIntelligenceAvailability
     @Published private(set) var quoteDraftIsGenerating = false
-    @Published private(set) var guidedAccessEnabled = false
+    @Published private(set) var assessmentLockStatus: AssessmentLockStatus = .idle
     @Published private(set) var systemFocusEnabled = false
 
     private let sessionStore: FocusSessionStore
@@ -95,8 +103,8 @@ final class FocusClockAppModel: ObservableObject {
     private var lifecycle = FocusSessionLifecycle()
     private var tickTask: Task<Void, Never>?
     private let completionFeedbackPlayer = CompletionFeedbackPlayer()
-    private var appRequestedGuidedAccess = false
-    private var skipGuidedAccessForCurrentSession = false
+    private let assessmentController = AssessmentSessionController()
+    private var useInAppOnlyForCurrentSession = false
 
     init(
         sessionStore: FocusSessionStore = .init(fileURL: FocusClockAppModel.defaultURL("sessions.json")),
@@ -139,6 +147,9 @@ final class FocusClockAppModel: ObservableObject {
             language: loadedSettings.language
         )
         aiAvailability = FocusClockIntelligence.availability
+        assessmentController.onEvent = { [weak self] event in
+            self?.handleAssessmentEvent(event)
+        }
         refreshProtectionStatus()
         if let identifier = loadedSettings.customLivePhotoAssetIdentifier {
             restoreLivePhoto(identifier: identifier)
@@ -192,7 +203,7 @@ final class FocusClockAppModel: ObservableObject {
     var activeProtectionState: FocusProtectionState {
         FocusProtectionPolicy.state(
             for: activeMode,
-            guidedAccessEnabled: guidedAccessEnabled,
+            assessmentSessionActive: assessmentLockStatus == .active,
             systemFocusEnabled: systemFocusEnabled
         )
     }
@@ -233,55 +244,43 @@ final class FocusClockAppModel: ObservableObject {
             for: selectedMode,
             state: FocusProtectionPolicy.state(
                 for: selectedMode,
-                guidedAccessEnabled: guidedAccessEnabled,
+                assessmentSessionActive: assessmentLockStatus == .active,
                 systemFocusEnabled: systemFocusEnabled
             )
         ) {
             showProtectionPreflight = true
             return
         }
-        skipGuidedAccessForCurrentSession = false
+        useInAppOnlyForCurrentSession = false
         beginFocus()
     }
 
     func continueInAppFocus() {
         showProtectionPreflight = false
-        skipGuidedAccessForCurrentSession = true
-        beginFocus()
+        useInAppOnlyForCurrentSession = true
+        beginFocus(mode: .quietMode)
     }
 
     func startProtectedFocus() {
         showProtectionPreflight = false
-        skipGuidedAccessForCurrentSession = false
+        useInAppOnlyForCurrentSession = false
 
-        if guidedAccessEnabled {
-            completeProtectedFocusStart(guidedAccessRequestSucceeded: true)
+        if assessmentLockStatus == .active {
+            completeProtectedFocusStart(assessmentSessionBegan: true)
             return
         }
 
-        guard FocusProtectionPolicy.shouldRequestGuidedAccess(
+        guard FocusProtectionPolicy.shouldRequestAssessmentSession(
             for: selectedMode,
-            currentlyEnabled: guidedAccessEnabled,
-            systemFocusEnabled: systemFocusEnabled
+            currentlyActive: false
         ) else {
             showProtectionGuide = true
             return
         }
 
-#if os(iOS)
-        UIAccessibility.requestGuidedAccessSession(enabled: true) { [weak self] succeeded in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                if succeeded {
-                    self.appRequestedGuidedAccess = true
-                }
-                self.refreshProtectionStatus()
-                self.completeProtectedFocusStart(guidedAccessRequestSucceeded: succeeded)
-            }
-        }
-#else
-        completeProtectedFocusStart(guidedAccessRequestSucceeded: false)
-#endif
+        assessmentLockStatus = .requesting
+        showProtectionGuide = true
+        assessmentController.begin()
     }
 
     func openProtectionGuide() {
@@ -289,20 +288,21 @@ final class FocusClockAppModel: ObservableObject {
         showProtectionGuide = true
     }
 
-    private func beginFocus() {
+    private func beginFocus(mode: FocusMode? = nil) {
         guard activeSession == nil else { return }
         let startedAt = Date()
         let duration = TimeInterval(selectedDurationTotalSeconds)
+        let sessionMode = mode ?? selectedMode
         guard lifecycle.start(
             at: startedAt,
             plannedDuration: duration,
-            mode: selectedMode,
+            mode: sessionMode,
             quote: quoteText.isEmpty ? nil : quoteText
         ) else { return }
         activeSession = ActiveSession(
             startedAt: startedAt,
             plannedDuration: duration,
-            mode: selectedMode,
+            mode: sessionMode,
             background: settings.background,
             backgroundData: customBackgroundData,
             livePhoto: customLivePhoto,
@@ -311,11 +311,11 @@ final class FocusClockAppModel: ObservableObject {
         try? activeStore.save(ActiveFocusSnapshot(
             startedAt: startedAt,
             plannedDuration: duration,
-            mode: selectedMode,
+            mode: sessionMode,
             background: settings.background,
             quote: quoteText.isEmpty ? nil : quoteText,
             customLivePhotoAssetIdentifier: settings.customLivePhotoAssetIdentifier,
-            userChoseInAppOnly: skipGuidedAccessForCurrentSession
+            userChoseInAppOnly: useInAppOnlyForCurrentSession
         ))
         now = startedAt
         page = .focus
@@ -323,16 +323,15 @@ final class FocusClockAppModel: ObservableObject {
         startTicking()
     }
 
-    private func completeProtectedFocusStart(guidedAccessRequestSucceeded: Bool) {
+    private func completeProtectedFocusStart(assessmentSessionBegan: Bool) {
         guard FocusProtectionPolicy.canBeginProtectedFocus(
             for: selectedMode,
-            guidedAccessRequestSucceeded: guidedAccessRequestSucceeded,
-            systemFocusEnabled: systemFocusEnabled
+            assessmentSessionBegan: assessmentSessionBegan
         ) else {
-            releaseGuidedAccessIfNeeded()
             showProtectionGuide = true
             return
         }
+        showProtectionGuide = false
         beginFocus()
     }
 
@@ -521,7 +520,6 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     func refreshProtectionStatus() {
-        guidedAccessEnabled = UIAccessibility.isGuidedAccessEnabled
         systemFocusEnabled = INFocusStatusCenter.default.focusStatus.isFocused ?? false
     }
 
@@ -539,37 +537,30 @@ final class FocusClockAppModel: ObservableObject {
         }
     }
 
-    private func requestGuidedAccessIfNeeded() {
-#if os(iOS)
-        guard FocusProtectionPolicy.shouldRequestGuidedAccess(
-            for: activeMode,
-            currentlyEnabled: guidedAccessEnabled,
-            systemFocusEnabled: systemFocusEnabled
-        ) else { return }
-
-        UIAccessibility.requestGuidedAccessSession(enabled: true) { [weak self] enabled in
-            guard enabled else { return }
-            Task { @MainActor [weak self] in
-                guard let self, self.activeSession != nil else { return }
-                self.appRequestedGuidedAccess = true
-                self.refreshProtectionStatus()
+    private func handleAssessmentEvent(_ event: AssessmentSessionController.Event) {
+        switch event {
+        case .began:
+            assessmentLockStatus = .active
+            if activeSession == nil {
+                completeProtectedFocusStart(assessmentSessionBegan: true)
+            }
+        case .failed:
+            assessmentLockStatus = .unavailable
+            showProtectionGuide = true
+            if activeMode == .fullLock, activeSession != nil {
+                finish(status: .interrupted)
+            }
+        case .interrupted:
+            assessmentLockStatus = .unavailable
+            if activeMode == .fullLock, activeSession != nil {
+                finish(status: .interrupted)
+            }
+        case .ended:
+            assessmentLockStatus = .idle
+            if activeMode == .fullLock, activeSession != nil {
+                finish(status: .interrupted)
             }
         }
-#endif
-    }
-
-    private func releaseGuidedAccessIfNeeded() {
-#if os(iOS)
-        guard FocusProtectionPolicy.shouldReleaseGuidedAccess(
-            requestedByApp: appRequestedGuidedAccess
-        ) else { return }
-        appRequestedGuidedAccess = false
-        UIAccessibility.requestGuidedAccessSession(enabled: false) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.refreshProtectionStatus()
-            }
-        }
-#endif
     }
 
     private func finish(
@@ -590,8 +581,11 @@ final class FocusClockAppModel: ObservableObject {
         tickTask?.cancel()
         tickTask = nil
         now = endedAt
-        releaseGuidedAccessIfNeeded()
-        skipGuidedAccessForCurrentSession = false
+        if session.mode == .fullLock, assessmentLockStatus == .active {
+            assessmentLockStatus = .idle
+            assessmentController.end()
+        }
+        useInAppOnlyForCurrentSession = false
         if status == .completed {
             completionNotice = CompletionNotice(
                 plannedDuration: session.plannedDuration,
@@ -684,6 +678,7 @@ final class FocusClockAppModel: ObservableObject {
 
         let restoredAt = Date()
         let elapsed = restoredAt.timeIntervalSince(snapshot.startedAt)
+        let restoredMode: FocusMode = snapshot.userChoseInAppOnly ? .quietMode : snapshot.mode
         guard snapshot.plannedDuration > 0 else {
             try? activeStore.clear()
             return
@@ -692,7 +687,7 @@ final class FocusClockAppModel: ObservableObject {
         guard lifecycle.start(
             at: snapshot.startedAt,
             plannedDuration: snapshot.plannedDuration,
-            mode: snapshot.mode,
+            mode: restoredMode,
             quote: snapshot.quote
         ) else { return }
 
@@ -713,7 +708,7 @@ final class FocusClockAppModel: ObservableObject {
         activeSession = ActiveSession(
             startedAt: snapshot.startedAt,
             plannedDuration: snapshot.plannedDuration,
-            mode: snapshot.mode,
+            mode: restoredMode,
             background: snapshot.background,
             backgroundData: customBackgroundData,
             livePhoto: customLivePhoto,
@@ -721,10 +716,68 @@ final class FocusClockAppModel: ObservableObject {
         )
         now = restoredAt
         page = .focus
-        skipGuidedAccessForCurrentSession = snapshot.userChoseInAppOnly
+        useInAppOnlyForCurrentSession = snapshot.userChoseInAppOnly
         startTicking()
-        if skipGuidedAccessForCurrentSession == false {
-            requestGuidedAccessIfNeeded()
+        if restoredMode == .fullLock {
+            assessmentLockStatus = .requesting
+            assessmentController.begin()
+        }
+    }
+}
+
+@MainActor
+private final class AssessmentSessionController: NSObject, AEAssessmentSessionDelegate {
+    enum Event: Sendable {
+        case began
+        case failed
+        case interrupted
+        case ended
+    }
+
+    var onEvent: ((Event) -> Void)?
+    private var session: AEAssessmentSession?
+
+    func begin() {
+        guard session == nil else { return }
+        let session = AEAssessmentSession(configuration: AEAssessmentConfiguration())
+        session.delegate = self
+        self.session = session
+        session.begin()
+    }
+
+    func end() {
+        session?.end()
+    }
+
+    nonisolated func assessmentSessionDidBegin(_ session: AEAssessmentSession) {
+        send(.began)
+    }
+
+    nonisolated func assessmentSession(
+        _ session: AEAssessmentSession,
+        failedToBeginWithError error: any Error
+    ) {
+        send(.failed, clearSession: true)
+    }
+
+    nonisolated func assessmentSession(
+        _ session: AEAssessmentSession,
+        wasInterruptedWithError error: any Error
+    ) {
+        send(.interrupted, clearSession: true)
+    }
+
+    nonisolated func assessmentSessionDidEnd(_ session: AEAssessmentSession) {
+        send(.ended, clearSession: true)
+    }
+
+    nonisolated private func send(_ event: Event, clearSession: Bool = false) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            if clearSession {
+                self.session = nil
+            }
+            self.onEvent?(event)
         }
     }
 }
@@ -878,29 +931,10 @@ struct AppText {
         language == .chinese ? "已选择自定义 Live Photo" : "Custom Live Photo selected"
     }
     var customBackground: String { language == .chinese ? "自定义背景" : "Custom background" }
-    var guidedAccess: String { language == .chinese ? "引导式访问" : "Guided Access" }
+    var assessmentLock: String { language == .chinese ? "Assessment 锁定" : "Assessment Lock" }
     var systemFocus: String { language == .chinese ? "系统 Focus" : "System Focus" }
     var enabled: String { language == .chinese ? "已开启" : "Enabled" }
     var notEnabled: String { language == .chinese ? "未开启" : "Not enabled" }
-    var openIPadSettings: String { language == .chinese ? "打开 iPad 设置" : "Open iPad Settings" }
-    var guidedAccessStep: String {
-        language == .chinese ? "设置 → 辅助功能 → 引导式访问" : "Settings → Accessibility → Guided Access"
-    }
-    var turnOnGuidedAccess: String { language == .chinese ? "开启引导式访问" : "Turn on Guided Access" }
-    var guidedAccessPasscode: String {
-        language == .chinese ? "设置密码或 Face ID，用于结束专注会话。" : "Set a passcode or Face ID for ending a session."
-    }
-    var startGuidedAccess: String { language == .chinese ? "开始专注会话" : "Start a focus session" }
-    var guidedAccessShortcut: String {
-        language == .chinese
-            ? "三击顶部按钮并点按开始；计时结束后用同一快捷操作退出。"
-            : "Triple-click the top button, then tap Start. End it with the same shortcut after the timer is done."
-    }
-    var systemFocusGuide: String {
-        language == .chinese
-            ? "请在 iPad 设置中创建或选择 Focus 以静默通知。Focus Clock 只能保持自己的屏幕常亮，系统通知由 iPadOS 控制。"
-            : "Create or select a Focus mode in iPad Settings to silence notifications. Focus Clock can keep its own screen awake, but iPadOS controls system notifications."
-    }
     var systemProtection: String { language == .chinese ? "系统保护" : "System protection" }
     var systemProtectionDone: String { language == .chinese ? "完成" : "Done" }
     var weekdays: [String] {
@@ -991,8 +1025,8 @@ struct AppText {
     var protectionPreflightTitle: String { language == .chinese ? "先设置系统保护" : "Set up system protection" }
     var protectionPreflightDetail: String {
         language == .chinese
-            ? "完全锁定需要引导式访问来防止退出 App，并需要系统 Focus 来静默通知。"
-            : "Full Lock needs Guided Access to prevent leaving the app and System Focus to silence notifications."
+            ? "完全锁定会请求 Apple Assessment Session；系统确认成功后才开始倒计时。"
+            : "Full Lock requests an Apple Assessment Session; the countdown starts only after system confirmation."
     }
     var openProtectionGuide: String { language == .chinese ? "打开保护设置" : "Open protection settings" }
     var continueInApp: String { language == .chinese ? "仅在 App 内继续" : "Continue in app only" }
@@ -1011,16 +1045,12 @@ struct AppText {
         let end = formatter.string(from: endingAt)
         return language == .chinese ? "开始 \(start) · 结束 \(end)" : "Started \(start) · Ends \(end)"
     }
-    var notificationsHidden: String { language == .chinese ? "通知已隐藏" : "Notifications hidden" }
     var inAppLock: String { language == .chinese ? "应用内锁定" : "In-app lock" }
     var systemFocusActive: String { language == .chinese ? "系统 Focus 已开启" : "System Focus active" }
-    var guidedAccessActive: String { language == .chinese ? "引导式访问已开启" : "Guided Access active" }
     func protectionStateTitle(_ state: FocusProtectionState) -> String {
         switch state {
         case .fullyProtected:
-            language == .chinese ? "系统 Focus + 引导式访问" : "System Focus + Guided Access"
-        case .guidedAccess:
-            guidedAccessActive
+            assessmentLock
         case .systemFocus:
             systemFocusActive
         case .inApp:
@@ -1031,19 +1061,17 @@ struct AppText {
         switch state {
         case .fullyProtected:
             ""
-        case .guidedAccess:
-            language == .chinese ? "引导式访问已开启；请再开启系统 Focus 来静默通知。" : "Guided Access is on; enable System Focus to silence notifications."
         case .systemFocus:
-            language == .chinese ? "系统 Focus 已开启；请再开启引导式访问来防止退出 App。" : "System Focus is on; enable Guided Access to prevent leaving the app."
+            language == .chinese ? "系统 Focus 已开启，但当前不是 Assessment Lock。" : "System Focus is active, but Assessment Lock is not."
         case .inApp:
-            language == .chinese ? "当前仅锁定在 App 内；系统 Focus 和引导式访问需在 iPad 设置中开启。" : "This is limited to the app; enable System Focus and Guided Access in iPad Settings."
+            language == .chinese ? "当前仅为应用内专注，没有系统级锁定。" : "This is in-app focus only, without a system-level lock."
         }
     }
     var systemCapabilityTitle: String { language == .chinese ? "系统通知控制" : "System notification control" }
     var systemCapabilityDetail: String {
         language == .chinese
-            ? "普通 App 不能直接锁定 iPad 或全局关闭通知；请在系统设置中配合专注模式使用。"
-            : "A regular app cannot lock the iPad or silence every notification. Pair this mode with a system Focus mode."
+            ? "只有获得 Apple Assessment 授权的签名版本才能执行系统级锁定；安静模式的通知仍由系统 Focus 控制。"
+            : "Only a build with Apple Assessment authorization can enforce a system-level lock; System Focus still controls Quiet Mode notifications."
     }
     var focusActivity: String { language == .chinese ? "专注活跃度" : "Focus activity" }
     var aiInsight: String { language == .chinese ? "AI 洞察" : "AI insight" }

@@ -102,7 +102,7 @@ struct SettingsView: View {
                 .focusGlassCard(radius: 20)
 
                 SystemProtectionCard(
-                    guidedAccessEnabled: model.guidedAccessEnabled,
+                    assessmentStatus: model.assessmentLockStatus,
                     systemFocusEnabled: model.systemFocusEnabled,
                     onOpen: { model.showProtectionGuide = true }
                 )
@@ -176,60 +176,71 @@ struct SettingsView: View {
 
 private struct SystemProtectionCard: View {
     @EnvironmentObject private var model: FocusClockAppModel
-    let guidedAccessEnabled: Bool
+    let assessmentStatus: AssessmentLockStatus
     let systemFocusEnabled: Bool
     let onOpen: () -> Void
 
-    var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 15) {
-                HStack(spacing: 14) {
-                    Image(systemName: guidedAccessEnabled ? "checkmark.shield.fill" : "shield.lefthalf.filled")
-                        .font(.title2)
-                        .foregroundStyle(guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.accent)
-                        .frame(width: 30)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(model.text.systemProtection)
-                            .font(.body.weight(.semibold))
-                        Text(statusText)
-                            .font(.caption)
-                            .foregroundStyle(FocusClockTheme.secondaryText)
-                            .multilineTextAlignment(.leading)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(FocusClockTheme.secondaryText)
-                }
+    private var assessmentActive: Bool { assessmentStatus == .active }
 
-                HStack(spacing: 10) {
-                    ProtectionStatusPill(
-                        title: model.text.guidedAccess,
-                        enabled: guidedAccessEnabled
-                    )
-                    ProtectionStatusPill(
-                        title: model.text.systemFocus,
-                        enabled: systemFocusEnabled
-                    )
+    var body: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(spacing: 14) {
+                Image(systemName: assessmentActive ? "checkmark.shield.fill" : "shield.lefthalf.filled")
+                    .font(.title2)
+                    .foregroundStyle(assessmentActive ? FocusClockTheme.mint : FocusClockTheme.accent)
+                    .frame(width: 30)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(model.text.systemProtection)
+                        .font(.body.weight(.semibold))
+                    Text(statusText)
+                        .font(.caption)
+                        .foregroundStyle(FocusClockTheme.secondaryText)
+                        .multilineTextAlignment(.leading)
                 }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(FocusClockTheme.secondaryText)
             }
-            .padding(18)
+
+            HStack(spacing: 10) {
+                ProtectionStatusPill(
+                    title: model.text.assessmentLock,
+                    enabled: assessmentActive
+                )
+                ProtectionStatusPill(
+                    title: model.text.systemFocus,
+                    enabled: systemFocusEnabled
+                )
+            }
         }
-        .buttonStyle(.plain)
-        .focusGlassCard(radius: 22, interactive: true)
+        .padding(18)
+        .focusGlassCard(radius: 22)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("system-protection")
     }
 
     private var statusText: String {
-        if guidedAccessEnabled && systemFocusEnabled {
-            return model.settings.language == .chinese ? "退出限制和通知静默均已生效" : "Exit protection and notification silence are active"
+        switch assessmentStatus {
+        case .active:
+            return model.settings.language == .chinese
+                ? "Assessment Lock 已生效，只允许 FocusClock 运行"
+                : "Assessment Lock is active; only FocusClock can run"
+        case .requesting:
+            return model.settings.language == .chinese
+                ? "正在请求系统 Assessment Lock"
+                : "Requesting the system Assessment Lock"
+        case .unavailable:
+            return model.settings.language == .chinese
+                ? "当前签名没有 Apple Assessment 授权"
+                : "This build lacks Apple Assessment authorization"
+        case .idle:
+            return model.settings.language == .chinese
+                ? "启动 Full Lock 时将请求 Assessment Lock"
+                : "Full Lock requests Assessment Lock when it starts"
         }
-        if guidedAccessEnabled {
-            return model.settings.language == .chinese ? "退出限制已生效；通知由系统 Focus 控制" : "Exit protection is active; System Focus controls notifications"
-        }
-        if systemFocusEnabled {
-            return model.settings.language == .chinese ? "通知已静默；启动 Full Lock 时将请求退出限制" : "Notifications are silenced; Full Lock will request exit protection"
-        }
-        return model.settings.language == .chinese ? "启动 Full Lock 时将请求系统保护" : "Full Lock will request system protection when it starts"
     }
 }
 
@@ -271,7 +282,6 @@ struct FocusProtectionGuideView: View {
     @EnvironmentObject private var model: FocusClockAppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @State private var copiedPath = false
 
     var body: some View {
         ZStack {
@@ -294,13 +304,13 @@ struct FocusProtectionGuideView: View {
                                 .overlay(FocusClockTheme.hairline)
 
                             CompactProtectionStatusRow(
-                                title: model.text.guidedAccess,
-                                detail: guidedAccessPurpose,
-                                status: model.guidedAccessEnabled ? activeText : setupRequiredText,
-                                tint: model.guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
-                                symbol: model.guidedAccessEnabled ? "checkmark.shield.fill" : "shield"
+                                title: model.text.assessmentLock,
+                                detail: assessmentLockPurpose,
+                                status: assessmentStatusText,
+                                tint: assessmentStatusTint,
+                                symbol: model.assessmentLockStatus == .active ? "checkmark.shield.fill" : "shield"
                             )
-                            .accessibilityIdentifier("protection-status-guided-access")
+                            .accessibilityIdentifier("protection-status-assessment-lock")
 
                             Divider()
                                 .padding(.leading, 54)
@@ -325,44 +335,13 @@ struct FocusProtectionGuideView: View {
                             Divider()
                                 .overlay(FocusClockTheme.hairline)
 
-                            CompactGuideStep(number: "1", title: openSettingsTitle, detail: model.text.guidedAccessStep)
-                            CompactGuideStep(number: "2", title: enableProtectionTitle, detail: enableProtectionDetail)
+                            CompactGuideStep(number: "1", title: authorizationTitle, detail: authorizationDetail)
+                            CompactGuideStep(number: "2", title: requestTitle, detail: requestDetail)
                             CompactGuideStep(number: "3", title: startFullLockTitle, detail: startFullLockDetail)
                         }
                         .focusGlassCard(radius: 22)
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("protection-setup-steps")
-
-                        HStack(spacing: 12) {
-                            Button {
-#if os(iOS)
-                                UIPasteboard.general.string = settingsPath
-#endif
-                                copiedPath = true
-                            } label: {
-                                Label(
-                                    copiedPath ? copiedText : copyPathText,
-                                    systemImage: copiedPath ? "checkmark" : "doc.on.doc"
-                                )
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 54)
-                            }
-                            .buttonStyle(.plain)
-                            .focusGlass(in: Capsule(), interactive: true, tint: FocusClockTheme.accent.opacity(0.16))
-                            .accessibilityIdentifier("copy-guided-access-path")
-
-                            Button {
-                                model.refreshProtectionStatus()
-                            } label: {
-                                Image(systemName: "arrow.clockwise")
-                                    .font(.headline)
-                                    .frame(width: 54, height: 54)
-                            }
-                            .buttonStyle(.plain)
-                            .focusGlass(in: Circle(), interactive: true)
-                            .accessibilityLabel(refreshText)
-                            .accessibilityIdentifier("refresh-protection-status")
-                        }
 
                         HStack(alignment: .top, spacing: 9) {
                             Image(systemName: "hand.raised.fill")
@@ -381,7 +360,7 @@ struct FocusProtectionGuideView: View {
                     .accessibilityIdentifier("protection-guide")
                 }
             }
-            .frame(maxWidth: 760)
+            .frame(maxWidth: 760, maxHeight: .infinity)
         }
         .onAppear { model.refreshProtectionStatus() }
         .onChange(of: scenePhase) { _, phase in
@@ -400,6 +379,17 @@ struct FocusProtectionGuideView: View {
                     dismiss()
                 }
                 Spacer()
+                Button {
+                    model.refreshProtectionStatus()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.headline)
+                        .frame(width: 42, height: 42)
+                }
+                .buttonStyle(.plain)
+                .focusGlass(in: Circle(), interactive: true)
+                .accessibilityLabel(refreshText)
+                .accessibilityIdentifier("refresh-protection-status")
             }
         }
         .padding(.horizontal, 24)
@@ -416,45 +406,61 @@ struct FocusProtectionGuideView: View {
             .frame(height: 42)
     }
 
-    private var settingsPath: String {
-        model.settings.language == .chinese
-            ? "设置 > 辅助功能 > 引导式访问"
-            : "Settings > Accessibility > Guided Access"
-    }
-
     private var guideSummary: String {
         model.settings.language == .chinese
-            ? "Full Lock 使用引导式访问防止误退出；系统 Focus 负责静默通知。"
-            : "Full Lock uses Guided Access to prevent accidental exits. System Focus handles notification silence."
+            ? "Full Lock 直接请求 Apple Assessment Session。系统确认开始后，FocusClock 才会启动倒计时。"
+            : "Full Lock directly requests an Apple Assessment Session. The timer starts only after the system confirms it."
     }
 
     private var activeText: String { model.settings.language == .chinese ? "已生效" : "Active" }
     private var notDetectedText: String { model.settings.language == .chinese ? "当前未检测到" : "Not detected" }
-    private var setupRequiredText: String { model.settings.language == .chinese ? "需要设置" : "Setup required" }
-    private var copyPathText: String { model.settings.language == .chinese ? "复制设置路径" : "Copy Settings path" }
-    private var copiedText: String { model.settings.language == .chinese ? "已复制" : "Copied" }
     private var refreshText: String { model.settings.language == .chinese ? "刷新状态" : "Refresh status" }
     private var statusSectionTitle: String { model.settings.language == .chinese ? "当前状态" : "Current status" }
     private var setupSectionTitle: String { model.settings.language == .chinese ? "一次设置" : "One-time setup" }
-    private var guidedAccessPurpose: String { model.settings.language == .chinese ? "防止离开 FocusClock" : "Prevents leaving FocusClock" }
+    private var assessmentLockPurpose: String {
+        model.settings.language == .chinese ? "系统级单 App 限制" : "System-level single-app restriction"
+    }
     private var systemFocusPurpose: String { model.settings.language == .chinese ? "静默来电与通知" : "Silences calls and notifications" }
-    private var openSettingsTitle: String { model.settings.language == .chinese ? "前往辅助功能" : "Open Accessibility" }
-    private var enableProtectionTitle: String { model.settings.language == .chinese ? "开启引导式访问" : "Enable Guided Access" }
-    private var enableProtectionDetail: String {
+    private var authorizationTitle: String { model.settings.language == .chinese ? "Apple 授权" : "Apple authorization" }
+    private var authorizationDetail: String {
         model.settings.language == .chinese
-            ? "开启功能，并设置 Face ID 或密码。"
-            : "Turn it on and configure Face ID or a passcode."
+            ? "Assessment 权限必须包含在签名配置中，用户设置无法代替。"
+            : "The Assessment entitlement must be in the signed profile; user settings cannot replace it."
+    }
+    private var requestTitle: String { model.settings.language == .chinese ? "系统请求" : "System request" }
+    private var requestDetail: String {
+        model.settings.language == .chinese
+            ? "点击开始后，由 iPadOS 确认是否进入 Assessment Lock。"
+            : "After Start, iPadOS decides whether Assessment Lock can begin."
     }
     private var startFullLockTitle: String { model.settings.language == .chinese ? "开始 Full Lock" : "Start Full Lock" }
     private var startFullLockDetail: String {
         model.settings.language == .chinese
-            ? "返回 App；开始专注时会自动请求保护。"
-            : "Return to the app; protection is requested when focus starts."
+            ? "只有收到系统成功回调后才会开始倒计时。"
+            : "The countdown starts only after a successful system callback."
     }
     private var systemControlDetail: String {
         model.settings.language == .chinese
-            ? "引导式访问由 App 请求；系统 Focus 仍需你手动开启。返回后可点刷新检查状态。"
-            : "The app requests Guided Access; System Focus stays under your control. Refresh after returning to check the status."
+            ? "没有 Assessment 授权时 Full Lock 会保持不可用，不会退回成假的应用内锁定。"
+            : "Without Assessment authorization, Full Lock stays unavailable and never falls back to a fake in-app lock."
+    }
+
+    private var assessmentStatusText: String {
+        switch model.assessmentLockStatus {
+        case .idle: model.settings.language == .chinese ? "等待请求" : "Ready to request"
+        case .requesting: model.settings.language == .chinese ? "正在请求" : "Requesting"
+        case .active: activeText
+        case .unavailable: model.settings.language == .chinese ? "未获授权" : "Not authorized"
+        }
+    }
+
+    private var assessmentStatusTint: Color {
+        switch model.assessmentLockStatus {
+        case .active: FocusClockTheme.mint
+        case .requesting: FocusClockTheme.accent
+        case .idle: FocusClockTheme.secondaryText
+        case .unavailable: FocusClockTheme.coral
+        }
     }
 }
 

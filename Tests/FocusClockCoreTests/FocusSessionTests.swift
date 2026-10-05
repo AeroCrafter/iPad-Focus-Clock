@@ -680,59 +680,40 @@ func activeFocusStoreRoundTrips() throws {
     #expect(try store.load()?.userChoseInAppOnly == true)
 }
 
-@Test("full lock protection requests and releases Guided Access conservatively")
-func guidedAccessProtectionPolicyIsConservative() {
-    #expect(FocusProtectionPolicy.shouldRequestGuidedAccess(
+@Test("full lock requests an assessment session only when needed")
+func assessmentProtectionPolicyIsConservative() {
+    #expect(FocusProtectionPolicy.shouldRequestAssessmentSession(
         for: .fullLock,
-        currentlyEnabled: false,
-        systemFocusEnabled: true
+        currentlyActive: false
     ))
-    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(
+    #expect(!FocusProtectionPolicy.shouldRequestAssessmentSession(
         for: .fullLock,
-        currentlyEnabled: true,
-        systemFocusEnabled: true
+        currentlyActive: true
     ))
-    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(
+    #expect(!FocusProtectionPolicy.shouldRequestAssessmentSession(
         for: .fullLock,
-        currentlyEnabled: false,
-        systemFocusEnabled: false
-    ))
-    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(
-        for: .fullLock,
-        currentlyEnabled: false,
-        systemFocusEnabled: true,
+        currentlyActive: false,
         userChoseInAppOnly: true
     ))
-    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(
+    #expect(!FocusProtectionPolicy.shouldRequestAssessmentSession(
         for: .quietMode,
-        currentlyEnabled: false,
-        systemFocusEnabled: true
+        currentlyActive: false
     ))
-    #expect(FocusProtectionPolicy.shouldReleaseGuidedAccess(requestedByApp: true))
-    #expect(!FocusProtectionPolicy.shouldReleaseGuidedAccess(requestedByApp: false))
 }
 
-@Test("full lock starts only after both system protections are confirmed")
+@Test("full lock starts only after assessment mode begins")
 func protectedFocusStartRequiresConfirmedProtection() {
     #expect(FocusProtectionPolicy.canBeginProtectedFocus(
         for: .fullLock,
-        guidedAccessRequestSucceeded: true,
-        systemFocusEnabled: true
+        assessmentSessionBegan: true
     ))
     #expect(!FocusProtectionPolicy.canBeginProtectedFocus(
         for: .fullLock,
-        guidedAccessRequestSucceeded: false,
-        systemFocusEnabled: true
-    ))
-    #expect(!FocusProtectionPolicy.canBeginProtectedFocus(
-        for: .fullLock,
-        guidedAccessRequestSucceeded: true,
-        systemFocusEnabled: false
+        assessmentSessionBegan: false
     ))
     #expect(FocusProtectionPolicy.canBeginProtectedFocus(
         for: .quietMode,
-        guidedAccessRequestSucceeded: false,
-        systemFocusEnabled: false
+        assessmentSessionBegan: false
     ))
 }
 
@@ -741,14 +722,14 @@ func protectionStateDistinguishesSafeguards() {
     #expect(
         FocusProtectionPolicy.state(
             for: .fullLock,
-            guidedAccessEnabled: true,
+            assessmentSessionActive: true,
             systemFocusEnabled: true
         ) == .fullyProtected
     )
     #expect(
         FocusProtectionPolicy.state(
             for: .fullLock,
-            guidedAccessEnabled: false,
+            assessmentSessionActive: false,
             systemFocusEnabled: false
         ) == .inApp
     )

@@ -2,43 +2,33 @@ import Foundation
 
 public enum FocusProtectionState: String, Equatable, Sendable {
     case fullyProtected
-    case guidedAccess
     case systemFocus
     case inApp
 }
 
 public enum FocusProtectionPolicy {
-    public static func shouldRequestGuidedAccess(
+    public static func shouldRequestAssessmentSession(
         for mode: FocusMode,
-        currentlyEnabled: Bool,
-        systemFocusEnabled: Bool,
+        currentlyActive: Bool,
         userChoseInAppOnly: Bool = false
     ) -> Bool {
-        mode == .fullLock && !currentlyEnabled && systemFocusEnabled && !userChoseInAppOnly
-    }
-
-    public static func shouldReleaseGuidedAccess(requestedByApp: Bool) -> Bool {
-        requestedByApp
+        mode == .fullLock && !currentlyActive && !userChoseInAppOnly
     }
 
     public static func canBeginProtectedFocus(
         for mode: FocusMode,
-        guidedAccessRequestSucceeded: Bool,
-        systemFocusEnabled: Bool
+        assessmentSessionBegan: Bool
     ) -> Bool {
-        mode != .fullLock || (guidedAccessRequestSucceeded && systemFocusEnabled)
+        mode != .fullLock || assessmentSessionBegan
     }
 
     public static func state(
         for mode: FocusMode,
-        guidedAccessEnabled: Bool,
+        assessmentSessionActive: Bool,
         systemFocusEnabled: Bool
     ) -> FocusProtectionState {
-        if mode == .fullLock && guidedAccessEnabled && systemFocusEnabled {
+        if mode == .fullLock && assessmentSessionActive {
             return .fullyProtected
-        }
-        if guidedAccessEnabled {
-            return .guidedAccess
         }
         if systemFocusEnabled {
             return .systemFocus

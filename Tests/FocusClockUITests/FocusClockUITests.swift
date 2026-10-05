@@ -71,6 +71,9 @@ final class FocusClockUITests: XCTestCase {
 
         protectedStart.tap()
         XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Assessment Lock"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Not authorized"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Guided Access"].exists)
         XCTAssertFalse(app.buttons["end-focus"].exists)
     }
 
@@ -304,6 +307,7 @@ final class FocusClockUITests: XCTestCase {
         row.tap()
 
         XCTAssertTrue(app.staticTexts["session-detail"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Quiet Mode"].exists)
     }
 
     func testHistoryRowShowsTimeAndDuration() {
@@ -516,10 +520,12 @@ final class FocusClockUITests: XCTestCase {
         app.buttons["page-settings"].tap()
         let protection = app.buttons["system-protection"]
         XCTAssertTrue(protection.waitForExistence(timeout: 5))
+        if !protection.isHittable { app.swipeUp() }
         protection.tap()
 
-        XCTAssertTrue(app.buttons["copy-guided-access-path"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["refresh-protection-status"].exists)
+        XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Assessment Lock"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["refresh-protection-status"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(identifier: "Done").count, 1)
         XCTAssertFalse(app.buttons["open-ipad-settings"].exists)
     }
@@ -530,7 +536,9 @@ final class FocusClockUITests: XCTestCase {
         app.launch()
 
         app.buttons["page-settings"].tap()
-        app.buttons["system-protection"].tap()
+        let protection = app.buttons["system-protection"]
+        if !protection.isHittable { app.swipeUp() }
+        protection.tap()
 
         XCTAssertTrue(app.otherElements["protection-status-summary"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.otherElements["protection-setup-steps"].exists)
@@ -543,7 +551,9 @@ final class FocusClockUITests: XCTestCase {
         app.launch()
 
         app.buttons["page-settings"].tap()
-        app.buttons["system-protection"].tap()
+        let protection = app.buttons["system-protection"]
+        if !protection.isHittable { app.swipeUp() }
+        protection.tap()
 
         XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
     }
@@ -610,7 +620,9 @@ final class FocusClockUITests: XCTestCase {
         app.buttons["page-settings"].tap()
         attachScreenshot(named: "04-settings")
 
-        app.buttons["system-protection"].tap()
+        let protection = app.buttons["system-protection"]
+        if !protection.isHittable { app.swipeUp() }
+        protection.tap()
         XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
         attachScreenshot(named: "07-protection-guide")
         app.buttons["Done"].tap()
