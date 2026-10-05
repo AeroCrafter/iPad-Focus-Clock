@@ -11,13 +11,22 @@ public enum FocusProtectionPolicy {
     public static func shouldRequestGuidedAccess(
         for mode: FocusMode,
         currentlyEnabled: Bool,
+        systemFocusEnabled: Bool,
         userChoseInAppOnly: Bool = false
     ) -> Bool {
-        mode == .fullLock && !currentlyEnabled && !userChoseInAppOnly
+        mode == .fullLock && !currentlyEnabled && systemFocusEnabled && !userChoseInAppOnly
     }
 
     public static func shouldReleaseGuidedAccess(requestedByApp: Bool) -> Bool {
         requestedByApp
+    }
+
+    public static func canBeginProtectedFocus(
+        for mode: FocusMode,
+        guidedAccessRequestSucceeded: Bool,
+        systemFocusEnabled: Bool
+    ) -> Bool {
+        mode != .fullLock || (guidedAccessRequestSucceeded && systemFocusEnabled)
     }
 
     public static func state(

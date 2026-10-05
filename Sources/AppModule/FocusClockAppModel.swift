@@ -239,7 +239,35 @@ final class FocusClockAppModel: ObservableObject {
     func startProtectedFocus() {
         showProtectionPreflight = false
         skipGuidedAccessForCurrentSession = false
-        beginFocus()
+
+        if guidedAccessEnabled {
+            completeProtectedFocusStart(guidedAccessRequestSucceeded: true)
+            return
+        }
+
+        guard FocusProtectionPolicy.shouldRequestGuidedAccess(
+            for: selectedMode,
+            currentlyEnabled: guidedAccessEnabled,
+            systemFocusEnabled: systemFocusEnabled
+        ) else {
+            showProtectionGuide = true
+            return
+        }
+
+#if os(iOS)
+        UIAccessibility.requestGuidedAccessSession(enabled: true) { [weak self] succeeded in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if succeeded {
+                    self.appRequestedGuidedAccess = true
+                }
+                self.refreshProtectionStatus()
+                self.completeProtectedFocusStart(guidedAccessRequestSucceeded: succeeded)
+            }
+        }
+#else
+        completeProtectedFocusStart(guidedAccessRequestSucceeded: false)
+#endif
     }
 
     func openProtectionGuide() {
@@ -279,8 +307,19 @@ final class FocusClockAppModel: ObservableObject {
         page = .focus
         showEndConfirmation = false
         startTicking()
-        guard skipGuidedAccessForCurrentSession == false else { return }
-        requestGuidedAccessIfNeeded()
+    }
+
+    private func completeProtectedFocusStart(guidedAccessRequestSucceeded: Bool) {
+        guard FocusProtectionPolicy.canBeginProtectedFocus(
+            for: selectedMode,
+            guidedAccessRequestSucceeded: guidedAccessRequestSucceeded,
+            systemFocusEnabled: systemFocusEnabled
+        ) else {
+            releaseGuidedAccessIfNeeded()
+            showProtectionGuide = true
+            return
+        }
+        beginFocus()
     }
 
     func requestEndFocus() {
@@ -478,7 +517,8 @@ final class FocusClockAppModel: ObservableObject {
 #if os(iOS)
         guard FocusProtectionPolicy.shouldRequestGuidedAccess(
             for: activeMode,
-            currentlyEnabled: guidedAccessEnabled
+            currentlyEnabled: guidedAccessEnabled,
+            systemFocusEnabled: systemFocusEnabled
         ) else { return }
 
         UIAccessibility.requestGuidedAccessSession(enabled: true) { [weak self] enabled in

@@ -566,16 +566,58 @@ func activeFocusStoreRoundTrips() throws {
 
 @Test("full lock protection requests and releases Guided Access conservatively")
 func guidedAccessProtectionPolicyIsConservative() {
-    #expect(FocusProtectionPolicy.shouldRequestGuidedAccess(for: .fullLock, currentlyEnabled: false))
-    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(for: .fullLock, currentlyEnabled: true))
+    #expect(FocusProtectionPolicy.shouldRequestGuidedAccess(
+        for: .fullLock,
+        currentlyEnabled: false,
+        systemFocusEnabled: true
+    ))
+    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(
+        for: .fullLock,
+        currentlyEnabled: true,
+        systemFocusEnabled: true
+    ))
     #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(
         for: .fullLock,
         currentlyEnabled: false,
+        systemFocusEnabled: false
+    ))
+    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(
+        for: .fullLock,
+        currentlyEnabled: false,
+        systemFocusEnabled: true,
         userChoseInAppOnly: true
     ))
-    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(for: .quietMode, currentlyEnabled: false))
+    #expect(!FocusProtectionPolicy.shouldRequestGuidedAccess(
+        for: .quietMode,
+        currentlyEnabled: false,
+        systemFocusEnabled: true
+    ))
     #expect(FocusProtectionPolicy.shouldReleaseGuidedAccess(requestedByApp: true))
     #expect(!FocusProtectionPolicy.shouldReleaseGuidedAccess(requestedByApp: false))
+}
+
+@Test("full lock starts only after both system protections are confirmed")
+func protectedFocusStartRequiresConfirmedProtection() {
+    #expect(FocusProtectionPolicy.canBeginProtectedFocus(
+        for: .fullLock,
+        guidedAccessRequestSucceeded: true,
+        systemFocusEnabled: true
+    ))
+    #expect(!FocusProtectionPolicy.canBeginProtectedFocus(
+        for: .fullLock,
+        guidedAccessRequestSucceeded: false,
+        systemFocusEnabled: true
+    ))
+    #expect(!FocusProtectionPolicy.canBeginProtectedFocus(
+        for: .fullLock,
+        guidedAccessRequestSucceeded: true,
+        systemFocusEnabled: false
+    ))
+    #expect(FocusProtectionPolicy.canBeginProtectedFocus(
+        for: .quietMode,
+        guidedAccessRequestSucceeded: false,
+        systemFocusEnabled: false
+    ))
 }
 
 @Test("protection state distinguishes combined system safeguards")

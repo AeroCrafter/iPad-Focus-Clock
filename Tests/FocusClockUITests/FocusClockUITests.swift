@@ -49,7 +49,7 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["History"].waitForExistence(timeout: 5))
     }
 
-    func testFullLockPreflightCanRequestRealProtection() {
+    func testFullLockDoesNotStartWhenSystemProtectionRequestFails() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
@@ -62,7 +62,8 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.buttons["continue-in-app"].exists)
 
         protectedStart.tap()
-        XCTAssertTrue(app.buttons["end-focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["end-focus"].exists)
     }
 
     func testPortraitUsesCompactNavigation() {
