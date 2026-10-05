@@ -190,8 +190,8 @@ final class FocusClockAppModel: ObservableObject {
 
     var hasCustomBackground: Bool {
         FocusBackgroundPolicy.usesCustomBackground(
-            imageDataAvailable: customBackgroundData != nil || customLivePhoto != nil,
-            livePhotoAssetIdentifier: settings.customLivePhotoAssetIdentifier
+            imageDataAvailable: customBackgroundData != nil,
+            livePhotoAvailable: customLivePhoto != nil
         )
     }
 
@@ -606,13 +606,23 @@ final class FocusClockAppModel: ObservableObject {
 
     private func restoreLivePhoto(identifier: String) {
         let assets = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil)
-        guard let asset = assets.firstObject else { return }
+        guard let asset = assets.firstObject else {
+            if settings.customLivePhotoAssetIdentifier == identifier {
+                settings.customLivePhotoAssetIdentifier = nil
+                saveSettings()
+            }
+            return
+        }
+
+        let options = PHLivePhotoRequestOptions()
+        options.deliveryMode = .highQualityFormat
+        options.isNetworkAccessAllowed = true
 
         PHImageManager.default().requestLivePhoto(
             for: asset,
             targetSize: CGSize(width: 2048, height: 2048),
             contentMode: .aspectFill,
-            options: nil
+            options: options
         ) { [weak self] livePhoto, _ in
             guard let livePhoto else { return }
             let box = ModelLivePhotoBox(livePhoto)

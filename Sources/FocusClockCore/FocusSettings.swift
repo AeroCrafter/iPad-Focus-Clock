@@ -56,11 +56,9 @@ public enum FocusBackground: String, CaseIterable, Codable, Sendable, Identifiab
 public enum FocusBackgroundPolicy {
     public static func usesCustomBackground(
         imageDataAvailable: Bool,
-        livePhotoAssetIdentifier: String?
+        livePhotoAvailable: Bool
     ) -> Bool {
-        imageDataAvailable || livePhotoAssetIdentifier?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .isEmpty == false
+        imageDataAvailable || livePhotoAvailable
     }
 }
 

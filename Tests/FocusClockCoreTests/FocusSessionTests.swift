@@ -137,15 +137,15 @@ func durationPolicySupportsCustomSteps() {
 func backgroundPolicyRecognizesCustomSources() {
     #expect(FocusBackgroundPolicy.usesCustomBackground(
         imageDataAvailable: true,
-        livePhotoAssetIdentifier: nil
+        livePhotoAvailable: false
     ))
     #expect(FocusBackgroundPolicy.usesCustomBackground(
         imageDataAvailable: false,
-        livePhotoAssetIdentifier: "live-photo-asset"
+        livePhotoAvailable: true
     ))
     #expect(!FocusBackgroundPolicy.usesCustomBackground(
         imageDataAvailable: false,
-        livePhotoAssetIdentifier: "  "
+        livePhotoAvailable: false
     ))
 }
 
