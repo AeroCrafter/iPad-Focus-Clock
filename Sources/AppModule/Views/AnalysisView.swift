@@ -116,6 +116,11 @@ private struct InterruptionBreakdownCard: View {
                     value: stats.protectionInterruptedCount,
                     id: "interruption-protection-ended"
                 )
+                reason(
+                    model.text.earlierInterruption,
+                    value: stats.unclassifiedCount,
+                    id: "interruption-unclassified"
+                )
             }
         }
         .padding(20)

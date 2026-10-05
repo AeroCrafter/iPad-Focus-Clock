@@ -127,17 +127,20 @@ public struct FocusInterruptionStats: Equatable, Sendable {
     public let endedEarlyCount: Int
     public let restrictedAppAttemptCount: Int
     public let protectionInterruptedCount: Int
+    public let unclassifiedCount: Int
 
     public init(
         leftAppCount: Int,
         endedEarlyCount: Int,
         restrictedAppAttemptCount: Int,
-        protectionInterruptedCount: Int = 0
+        protectionInterruptedCount: Int = 0,
+        unclassifiedCount: Int = 0
     ) {
         self.leftAppCount = leftAppCount
         self.endedEarlyCount = endedEarlyCount
         self.restrictedAppAttemptCount = restrictedAppAttemptCount
         self.protectionInterruptedCount = protectionInterruptedCount
+        self.unclassifiedCount = unclassifiedCount
     }
 }
 
@@ -234,6 +237,9 @@ public struct FocusAnalytics: Sendable {
             },
             protectionInterruptedCount: filtered.count {
                 $0.interruptionReason == .protectionInterrupted
+            },
+            unclassifiedCount: filtered.count {
+                $0.status == .interrupted && $0.interruptionReason == nil
             }
         )
     }

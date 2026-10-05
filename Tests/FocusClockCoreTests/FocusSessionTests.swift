@@ -854,6 +854,15 @@ func analysisSeparatesInterruptionReasons() {
             status: .interrupted,
             interruptionReason: .protectionInterrupted,
             quote: nil
+        ),
+        FocusSession(
+            startedAt: start,
+            endedAt: start.addingTimeInterval(300),
+            plannedDuration: 1_500,
+            elapsedDuration: 300,
+            mode: .quietMode,
+            status: .interrupted,
+            quote: nil
         )
     ]
 
@@ -863,6 +872,7 @@ func analysisSeparatesInterruptionReasons() {
     #expect(reasons.endedEarlyCount == 1)
     #expect(reasons.restrictedAppAttemptCount == 1)
     #expect(reasons.protectionInterruptedCount == 1)
+    #expect(reasons.unclassifiedCount == 1)
 }
 
 @Test("active focus store round trips an in-progress session")

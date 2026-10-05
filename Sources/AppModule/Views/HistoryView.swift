@@ -183,6 +183,11 @@ private struct HistorySessionDetailView: View {
                                 title: model.text.interruptionReasons,
                                 value: model.text.interruptionReasonTitle(reason)
                             )
+                        } else if session.status == .interrupted {
+                            DetailRow(
+                                title: model.text.interruptionReasons,
+                                value: model.text.earlierInterruption
+                            )
                         }
                     }
                     .padding(.horizontal, 18)

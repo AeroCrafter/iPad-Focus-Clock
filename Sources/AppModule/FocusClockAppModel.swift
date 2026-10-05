@@ -943,6 +943,9 @@ struct AppText {
     var protectionInterrupted: String {
         language == .chinese ? "系统保护中断" : "System protection ended"
     }
+    var earlierInterruption: String {
+        language == .chinese ? "较早记录（未分类）" : "Earlier record (unclassified)"
+    }
     var focused: String { language == .chinese ? "专注时长" : "focused" }
     var focusTime: String { language == .chinese ? "专注时间" : "Focus time" }
     var noSessions: String { language == .chinese ? "还没有专注记录" : "No focus sessions yet" }

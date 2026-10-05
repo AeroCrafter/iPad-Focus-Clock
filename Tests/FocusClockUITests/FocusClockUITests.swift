@@ -360,6 +360,7 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["100% complete"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["interruption-left-app"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["interruption-protection-ended"].exists)
+        XCTAssertTrue(app.staticTexts["interruption-unclassified"].exists)
     }
 
     func testAnalysisHeatmapUsesCurrentWeekdayOrder() {
