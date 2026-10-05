@@ -44,6 +44,10 @@ public final class FocusSessionStore: @unchecked Sendable {
 
     public func append(_ session: FocusSession) throws {
         var sessions = try load()
+        if sessions.contains(where: { $0.id == session.id }) {
+            try save(sessions)
+            return
+        }
         sessions.append(session)
         try save(sessions)
     }

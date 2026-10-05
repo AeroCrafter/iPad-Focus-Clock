@@ -1,6 +1,7 @@
 import Foundation
 
 public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
+    public let id: UUID
     public let startedAt: Date
     public let plannedDuration: TimeInterval
     public let mode: FocusMode
@@ -10,6 +11,7 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
     public let userChoseInAppOnly: Bool
 
     public init(
+        id: UUID = UUID(),
         startedAt: Date,
         plannedDuration: TimeInterval,
         mode: FocusMode,
@@ -18,6 +20,7 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
         customLivePhotoAssetIdentifier: String? = nil,
         userChoseInAppOnly: Bool = false
     ) {
+        self.id = id
         self.startedAt = startedAt
         self.plannedDuration = plannedDuration
         self.mode = mode
@@ -28,6 +31,7 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case id
         case startedAt
         case plannedDuration
         case mode
@@ -40,6 +44,7 @@ public struct ActiveFocusSnapshot: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
+            id: try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID(),
             startedAt: try container.decode(Date.self, forKey: .startedAt),
             plannedDuration: try container.decode(TimeInterval.self, forKey: .plannedDuration),
             mode: try container.decode(FocusMode.self, forKey: .mode),

@@ -294,6 +294,35 @@ func sessionStoreRecoversFromBackup() throws {
     #expect(try store.load() == [session])
 }
 
+@Test("session store appends each focus identifier only once")
+func sessionStoreDeduplicatesAppend() throws {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("focus-clock-deduplicate-\(UUID().uuidString).json")
+    let backupURL = url.appendingPathExtension("backup")
+    defer {
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: backupURL)
+    }
+
+    let id = UUID()
+    let session = FocusSession(
+        id: id,
+        startedAt: Date(timeIntervalSince1970: 2_000),
+        endedAt: Date(timeIntervalSince1970: 2_060),
+        plannedDuration: 60,
+        elapsedDuration: 60,
+        mode: .quietMode,
+        status: .completed,
+        quote: nil
+    )
+    let store = FocusSessionStore(fileURL: url)
+
+    try store.append(session)
+    try store.append(session)
+
+    #expect(try store.load().map(\.id) == [id])
+}
+
 @Test("settings store round trips language and focus defaults")
 func settingsStoreRoundTripsPreferences() throws {
     let url = FileManager.default.temporaryDirectory
@@ -754,6 +783,28 @@ func sessionLifecycleRecordsInterruptionReason() {
     #expect(session?.interruptionReason == .leftApp)
 }
 
+@Test("session lifecycle preserves the active snapshot identifier")
+func sessionLifecyclePreservesIdentifier() {
+    let id = UUID()
+    let start = Date(timeIntervalSince1970: 35_000)
+    var lifecycle = FocusSessionLifecycle()
+
+    let started = lifecycle.start(
+        id: id,
+        at: start,
+        plannedDuration: 60,
+        mode: .quietMode,
+        quote: nil
+    )
+    #expect(started)
+
+    let session = lifecycle.finish(
+        at: start.addingTimeInterval(60),
+        status: .completed
+    )
+    #expect(session?.id == id)
+}
+
 @Test("backgrounding interrupts only an active focus session")
 func backgroundingInterruptionPolicy() {
     #expect(FocusInterruptionPolicy.reasonWhenEnteringBackground(isFocusing: true) == .leftApp)
@@ -809,7 +860,9 @@ func activeFocusStoreRoundTrips() throws {
         .appendingPathComponent("focus-clock-active-\(UUID().uuidString).json")
     defer { try? FileManager.default.removeItem(at: url) }
 
+    let id = UUID()
     let snapshot = ActiveFocusSnapshot(
+        id: id,
         startedAt: Date(timeIntervalSince1970: 10_000),
         plannedDuration: 3_000,
         mode: .fullLock,
@@ -823,6 +876,7 @@ func activeFocusStoreRoundTrips() throws {
     try store.save(snapshot)
 
     #expect(try store.load() == snapshot)
+    #expect(try store.load()?.id == id)
     #expect(try store.load()?.customLivePhotoAssetIdentifier == "live-photo-asset")
     #expect(try store.load()?.userChoseInAppOnly == true)
 }

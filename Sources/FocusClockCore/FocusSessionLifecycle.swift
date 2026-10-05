@@ -2,6 +2,7 @@ import Foundation
 
 public struct FocusSessionLifecycle: Sendable {
     private struct ActiveFocus: Sendable {
+        let id: UUID
         let startedAt: Date
         let plannedDuration: TimeInterval
         let mode: FocusMode
@@ -16,6 +17,7 @@ public struct FocusSessionLifecycle: Sendable {
 
     @discardableResult
     public mutating func start(
+        id: UUID = UUID(),
         at startedAt: Date,
         plannedDuration: TimeInterval,
         mode: FocusMode,
@@ -23,6 +25,7 @@ public struct FocusSessionLifecycle: Sendable {
     ) -> Bool {
         guard activeFocus == nil, plannedDuration > 0 else { return false }
         activeFocus = ActiveFocus(
+            id: id,
             startedAt: startedAt,
             plannedDuration: plannedDuration,
             mode: mode,
@@ -57,6 +60,7 @@ public struct FocusSessionLifecycle: Sendable {
         }
 
         return FocusSession(
+            id: activeFocus.id,
             startedAt: activeFocus.startedAt,
             endedAt: status == .completed ? plannedEnd : endedAt,
             plannedDuration: activeFocus.plannedDuration,
