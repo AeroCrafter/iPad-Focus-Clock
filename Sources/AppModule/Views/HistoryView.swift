@@ -67,14 +67,28 @@ private struct HistoryRangePicker: View {
                     Text(model.text.rangeTitle(range))
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity, minHeight: 42)
+                        .foregroundStyle(
+                            model.historyRange == range
+                                ? .black
+                                : FocusClockTheme.secondaryText
+                        )
+                        .background(
+                            model.historyRange == range
+                                ? Color.white.opacity(0.92)
+                                : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
                 }
-                .focusGlassButton()
-                .tint(model.historyRange == range ? FocusClockTheme.accent : .clear)
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("history-range-\(range.rawValue)")
             }
         }
-        .padding(6)
-        .focusGlassCard(radius: 22)
+        .padding(5)
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                .stroke(FocusClockTheme.hairline, lineWidth: 0.8)
+        }
     }
 }
 

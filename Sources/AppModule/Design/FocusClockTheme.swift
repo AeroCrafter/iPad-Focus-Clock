@@ -5,27 +5,27 @@ import UIKit
 @preconcurrency import PhotosUI
 
 enum FocusClockTheme {
-    static let background = Color(red: 0.025, green: 0.032, blue: 0.043)
-    static let surface = Color(red: 0.075, green: 0.09, blue: 0.115)
-    static let surfaceRaised = Color(red: 0.11, green: 0.13, blue: 0.16)
-    static let secondarySurface = Color(red: 0.15, green: 0.17, blue: 0.21)
-    static let accent = Color(red: 0.45, green: 0.70, blue: 0.98)
-    static let accentSoft = Color(red: 0.34, green: 0.56, blue: 0.84)
-    static let warm = Color(red: 0.98, green: 0.72, blue: 0.48)
+    static let background = Color.black
+    static let surface = Color(red: 0.035, green: 0.036, blue: 0.043)
+    static let surfaceRaised = Color(red: 0.065, green: 0.066, blue: 0.076)
+    static let secondarySurface = Color(red: 0.10, green: 0.105, blue: 0.12)
+    static let accent = Color(red: 0.70, green: 0.76, blue: 0.88)
+    static let accentSoft = Color(red: 0.50, green: 0.56, blue: 0.68)
+    static let warm = Color.white.opacity(0.82)
     static let mint = Color(red: 0.40, green: 0.90, blue: 0.72)
     static let coral = Color(red: 1.0, green: 0.40, blue: 0.36)
-    static let secondaryText = Color.white.opacity(0.66)
-    static let faintText = Color.white.opacity(0.42)
-    static let hairline = Color.white.opacity(0.11)
+    static let secondaryText = Color.white.opacity(0.58)
+    static let faintText = Color.white.opacity(0.34)
+    static let hairline = Color.white.opacity(0.09)
 
     static let pageGradient = LinearGradient(
         colors: [
-            Color(red: 0.055, green: 0.075, blue: 0.11),
-            background,
-            Color(red: 0.008, green: 0.01, blue: 0.016)
+            Color(red: 0.025, green: 0.026, blue: 0.032),
+            .black,
+            Color(red: 0.012, green: 0.012, blue: 0.016)
         ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
+        startPoint: .top,
+        endPoint: .bottom
     )
 }
 
@@ -33,20 +33,91 @@ struct FocusPageBackground: View {
     var body: some View {
         ZStack {
             FocusClockTheme.pageGradient
-
-            Circle()
-                .fill(FocusClockTheme.accent.opacity(0.12))
-                .frame(width: 520, height: 520)
-                .blur(radius: 90)
-                .offset(x: -320, y: -330)
-
-            Circle()
-                .fill(FocusClockTheme.warm.opacity(0.055))
-                .frame(width: 460, height: 460)
-                .blur(radius: 110)
-                .offset(x: 340, y: 100)
+            RadialGradient(
+                colors: [Color.white.opacity(0.035), .clear],
+                center: .top,
+                startRadius: 0,
+                endRadius: 520
+            )
         }
         .ignoresSafeArea()
+    }
+}
+
+struct MinimalFlipClock: View {
+    let totalSeconds: Int
+    var labels: [String] = ["HOUR", "MIN", "SEC"]
+    var spacing: CGFloat = 18
+
+    private var values: [String] {
+        let seconds = max(0, totalSeconds)
+        return [
+            String(format: "%02d", seconds / 3600),
+            String(format: "%02d", (seconds % 3600) / 60),
+            String(format: "%02d", seconds % 60)
+        ]
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: spacing) {
+            ForEach(values.indices, id: \.self) { index in
+                FlipClockUnit(value: values[index], label: labels[index])
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(values.joined(separator: ":"))
+    }
+}
+
+private struct FlipClockUnit: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(spacing: 13) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.075, green: 0.075, blue: 0.088),
+                                Color(red: 0.025, green: 0.025, blue: 0.031)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+
+                Text(value)
+                    .font(.system(size: 190, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.36)
+                    .foregroundStyle(Color.white.opacity(0.96))
+                    .padding(.horizontal, 12)
+
+                Rectangle()
+                    .fill(Color.black.opacity(0.88))
+                    .frame(height: 3)
+
+                Rectangle()
+                    .fill(Color.white.opacity(0.04))
+                    .frame(height: 1)
+                    .offset(y: -2)
+            }
+            .aspectRatio(0.84, contentMode: .fit)
+            .overlay {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .stroke(Color.white.opacity(0.07), lineWidth: 0.8)
+            }
+            .shadow(color: .black.opacity(0.72), radius: 20, y: 14)
+
+            Text(label)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .tracking(2.3)
+                .foregroundStyle(FocusClockTheme.faintText)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

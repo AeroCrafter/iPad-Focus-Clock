@@ -2,13 +2,13 @@ import XCTest
 
 @MainActor
 final class FocusClockUITests: XCTestCase {
-    func testFocusDashboardUsesHeroAndSetupSurfaces() {
+    func testFocusDashboardUsesMinimalClockComposition() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
 
-        XCTAssertTrue(app.otherElements["focus-hero"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.otherElements["focus-setup-surface"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["minimal-clock-display"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["minimal-control-strip"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["start-focus"].exists)
     }
 

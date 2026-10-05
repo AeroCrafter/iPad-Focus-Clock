@@ -64,35 +64,25 @@ private struct DashboardShellView: View {
     }
 
     private var regularLayout: some View {
-        HStack(spacing: 18) {
-            NavigationRail()
-                .frame(width: 160)
-
-            Rectangle()
-                .fill(FocusClockTheme.hairline)
-                .frame(width: 1)
-
+        VStack(spacing: 0) {
+            MinimalTopNavigation()
+                .frame(height: 58)
             pageContent
         }
-        .padding(.leading, 26)
-        .padding(.trailing, 34)
-        .padding(.vertical, 24)
+        .padding(.horizontal, 26)
+        .padding(.top, 14)
+        .padding(.bottom, 20)
     }
 
     private var compactLayout: some View {
         VStack(spacing: 0) {
             pageContent
-
-            Rectangle()
-                .fill(FocusClockTheme.hairline)
-                .frame(height: 1)
-
             CompactNavigationBar()
-                .frame(height: 82)
+                .frame(height: 72)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 16)
-        .padding(.bottom, 10)
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
     }
 
     @ViewBuilder
@@ -110,6 +100,57 @@ private struct DashboardShellView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private struct MinimalTopNavigation: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    var body: some View {
+        HStack(spacing: 22) {
+            HStack(spacing: 10) {
+                Image(systemName: "circle.dotted")
+                    .font(.system(size: 16, weight: .semibold))
+                Text("FOCUS CLOCK")
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .tracking(2)
+            }
+            .foregroundStyle(Color.white.opacity(0.82))
+
+            Spacer()
+
+            HStack(spacing: 26) {
+                ForEach(FocusClockAppModel.Page.allCases) { page in
+                    Button {
+                        model.page = page
+                    } label: {
+                        VStack(spacing: 7) {
+                            Text(model.localizedTitle(for: page))
+                                .font(.system(size: 12, weight: .medium, design: .rounded))
+                            Capsule()
+                                .fill(model.page == page ? Color.white.opacity(0.9) : Color.clear)
+                                .frame(width: 18, height: 2)
+                        }
+                        .foregroundStyle(model.page == page ? .white : FocusClockTheme.faintText)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("page-\(page.rawValue)")
+                }
+            }
+
+            Spacer()
+
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(FocusClockTheme.mint)
+                    .frame(width: 5, height: 5)
+                Text(model.settings.language == .chinese ? "准备就绪" : "READY")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .tracking(1.5)
+            }
+            .foregroundStyle(FocusClockTheme.faintText)
+        }
+        .padding(.horizontal, 8)
     }
 }
 
@@ -133,106 +174,24 @@ private struct CompactNavigationBar: View {
                     .foregroundStyle(model.page == page ? .white : FocusClockTheme.secondaryText)
                     .background(
                         model.page == page
-                            ? FocusClockTheme.accent.opacity(0.18)
+                            ? Color.white.opacity(0.08)
                             : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: 15, style: .continuous)
                     )
-                    .overlay {
-                        if model.page == page {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .stroke(FocusClockTheme.accent.opacity(0.36), lineWidth: 0.8)
-                        }
-                    }
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("page-\(page.rawValue)")
             }
         }
-        .padding(8)
-        .focusGlassCard(radius: 25)
+        .padding(.horizontal, 5)
+        .padding(.top, 7)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(FocusClockTheme.hairline)
+                .frame(height: 1)
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("compact-navigation")
-    }
-}
-
-private struct NavigationRail: View {
-    @EnvironmentObject private var model: FocusClockAppModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(FocusClockTheme.accent.opacity(0.18))
-                    Image(systemName: "circle.dotted")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(FocusClockTheme.accent)
-                }
-                .frame(width: 42, height: 42)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("FOCUS")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .tracking(2.4)
-                    Text("CLOCK")
-                        .font(.system(size: 9, weight: .semibold, design: .rounded))
-                        .tracking(2.2)
-                        .foregroundStyle(FocusClockTheme.faintText)
-                }
-            }
-            .padding(.bottom, 18)
-
-            ForEach(FocusClockAppModel.Page.allCases) { page in
-                Button {
-                    model.page = page
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: page.symbol)
-                            .font(.system(size: 18, weight: .semibold))
-                            .frame(width: 24)
-                        Text(model.localizedTitle(for: page))
-                            .font(.system(size: 14, weight: .semibold))
-                        Spacer(minLength: 0)
-                        if model.page == page {
-                            Circle()
-                                .fill(FocusClockTheme.accent)
-                                .frame(width: 6, height: 6)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                    .foregroundStyle(model.page == page ? .white : FocusClockTheme.secondaryText)
-                    .background(
-                        model.page == page
-                            ? FocusClockTheme.accent.opacity(0.16)
-                            : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    )
-                    .overlay {
-                        if model.page == page {
-                            RoundedRectangle(cornerRadius: 17, style: .continuous)
-                                .stroke(FocusClockTheme.accent.opacity(0.32), lineWidth: 0.8)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("page-\(page.rawValue)")
-            }
-
-            Spacer()
-
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles")
-                    .font(.caption)
-                Text("MAKE SPACE FOR WHAT MATTERS")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .tracking(1.2)
-                    .lineLimit(2)
-            }
-                .foregroundStyle(FocusClockTheme.faintText)
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 10)
     }
 }
 
