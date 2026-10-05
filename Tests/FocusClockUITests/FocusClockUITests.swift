@@ -456,6 +456,8 @@ final class FocusClockUITests: XCTestCase {
     }
 
     func testCaptureDesignSurfaces() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset", "--ui-test-fixture"]
         app.launch()
