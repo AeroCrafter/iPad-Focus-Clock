@@ -34,6 +34,7 @@ public enum FocusInterruptionReason: String, Codable, Sendable {
     case leftApp
     case endedEarly
     case restrictedAppAttempt
+    case protectionInterrupted
 }
 
 public enum FocusInterruptionPolicy {
@@ -125,15 +126,18 @@ public struct FocusInterruptionStats: Equatable, Sendable {
     public let leftAppCount: Int
     public let endedEarlyCount: Int
     public let restrictedAppAttemptCount: Int
+    public let protectionInterruptedCount: Int
 
     public init(
         leftAppCount: Int,
         endedEarlyCount: Int,
-        restrictedAppAttemptCount: Int
+        restrictedAppAttemptCount: Int,
+        protectionInterruptedCount: Int = 0
     ) {
         self.leftAppCount = leftAppCount
         self.endedEarlyCount = endedEarlyCount
         self.restrictedAppAttemptCount = restrictedAppAttemptCount
+        self.protectionInterruptedCount = protectionInterruptedCount
     }
 }
 
@@ -227,6 +231,9 @@ public struct FocusAnalytics: Sendable {
             endedEarlyCount: filtered.count { $0.interruptionReason == .endedEarly },
             restrictedAppAttemptCount: filtered.count {
                 $0.interruptionReason == .restrictedAppAttempt
+            },
+            protectionInterruptedCount: filtered.count {
+                $0.interruptionReason == .protectionInterrupted
             }
         )
     }

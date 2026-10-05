@@ -359,6 +359,7 @@ final class FocusClockUITests: XCTestCase {
         app.buttons["page-analysis"].tap()
         XCTAssertTrue(app.staticTexts["100% complete"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["interruption-left-app"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["interruption-protection-ended"].exists)
     }
 
     func testAnalysisHeatmapUsesCurrentWeekdayOrder() {

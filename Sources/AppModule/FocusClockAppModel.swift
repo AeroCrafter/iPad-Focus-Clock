@@ -579,17 +579,17 @@ final class FocusClockAppModel: ObservableObject {
             assessmentLockStatus = .unavailable
             showProtectionGuide = true
             if activeMode == .fullLock, activeSession != nil {
-                finish(status: .interrupted)
+                finish(status: .interrupted, interruptionReason: .protectionInterrupted)
             }
         case .interrupted:
             assessmentLockStatus = .unavailable
             if activeMode == .fullLock, activeSession != nil {
-                finish(status: .interrupted)
+                finish(status: .interrupted, interruptionReason: .protectionInterrupted)
             }
         case .ended:
             assessmentLockStatus = .idle
             if activeMode == .fullLock, activeSession != nil {
-                finish(status: .interrupted)
+                finish(status: .interrupted, interruptionReason: .protectionInterrupted)
             }
         }
     }
@@ -940,6 +940,9 @@ struct AppText {
     var restrictedAppAttempt: String {
         language == .chinese ? "受限应用尝试" : "Restricted app attempts"
     }
+    var protectionInterrupted: String {
+        language == .chinese ? "系统保护中断" : "System protection ended"
+    }
     var focused: String { language == .chinese ? "专注时长" : "focused" }
     var focusTime: String { language == .chinese ? "专注时间" : "Focus time" }
     var noSessions: String { language == .chinese ? "还没有专注记录" : "No focus sessions yet" }
@@ -1041,6 +1044,7 @@ struct AppText {
         case .leftApp: leftApp
         case .endedEarly: endedEarly
         case .restrictedAppAttempt: restrictedAppAttempt
+        case .protectionInterrupted: protectionInterrupted
         }
     }
 

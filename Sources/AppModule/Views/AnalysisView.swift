@@ -111,6 +111,11 @@ private struct InterruptionBreakdownCard: View {
             HStack(spacing: 18) {
                 reason(model.text.leftApp, value: stats.leftAppCount, id: "interruption-left-app")
                 reason(model.text.endedEarly, value: stats.endedEarlyCount, id: "interruption-ended-early")
+                reason(
+                    model.text.protectionInterrupted,
+                    value: stats.protectionInterruptedCount,
+                    id: "interruption-protection-ended"
+                )
             }
         }
         .padding(20)
