@@ -420,7 +420,6 @@ private struct AISuggestionCard: View {
         .padding(24)
         .frame(maxWidth: .infinity, minHeight: 252, alignment: .topLeading)
         .focusGlassCard(radius: 28)
-        .accessibilityIdentifier("ai-suggestion-surface")
     }
 }
 
