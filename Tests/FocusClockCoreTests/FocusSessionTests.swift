@@ -234,6 +234,11 @@ func sessionStoreRecoversFromBackup() throws {
     )
     let store = FocusSessionStore(fileURL: url)
     try store.save([session])
+    try FileManager.default.removeItem(at: backupURL)
+
+    #expect(try store.load() == [session])
+    #expect(FileManager.default.fileExists(atPath: backupURL.path))
+
     try Data("not-json".utf8).write(to: url, options: .atomic)
 
     #expect(try store.load() == [session])

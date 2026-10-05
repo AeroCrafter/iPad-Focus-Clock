@@ -19,7 +19,11 @@ public final class FocusSessionStore: @unchecked Sendable {
         }
         let data = try Data(contentsOf: fileURL)
         do {
-            return try decoder.decode([FocusSession].self, from: data)
+            let sessions = try decoder.decode([FocusSession].self, from: data)
+            if FileManager.default.fileExists(atPath: backupURL.path) == false {
+                try? data.write(to: backupURL, options: .atomic)
+            }
+            return sessions
         } catch {
             guard let recovered = try loadBackup() else { throw error }
             try? encoder.encode(recovered).write(to: fileURL, options: .atomic)
