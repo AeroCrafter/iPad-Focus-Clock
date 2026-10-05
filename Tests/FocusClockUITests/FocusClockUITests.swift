@@ -2,6 +2,16 @@ import XCTest
 
 @MainActor
 final class FocusClockUITests: XCTestCase {
+    func testFocusDashboardUsesHeroAndSetupSurfaces() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        XCTAssertTrue(app.otherElements["focus-hero"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["focus-setup-surface"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["start-focus"].exists)
+    }
+
     func testPortraitUsesCompactNavigation() {
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .landscapeLeft }
