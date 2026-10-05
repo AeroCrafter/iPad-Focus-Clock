@@ -858,7 +858,11 @@ func analysisSeparatesInterruptionReasons() {
 func activeFocusStoreRoundTrips() throws {
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("focus-clock-active-\(UUID().uuidString).json")
-    defer { try? FileManager.default.removeItem(at: url) }
+    let backupURL = url.appendingPathExtension("backup")
+    defer {
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: backupURL)
+    }
 
     let id = UUID()
     let snapshot = ActiveFocusSnapshot(
@@ -879,6 +883,38 @@ func activeFocusStoreRoundTrips() throws {
     #expect(try store.load()?.id == id)
     #expect(try store.load()?.customLivePhotoAssetIdentifier == "live-photo-asset")
     #expect(try store.load()?.userChoseInAppOnly == true)
+}
+
+@Test("active focus store restores an in-progress session from backup")
+func activeFocusStoreRecoversFromBackup() throws {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("focus-clock-active-recovery-\(UUID().uuidString).json")
+    let backupURL = url.appendingPathExtension("backup")
+    defer {
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: backupURL)
+    }
+
+    let snapshot = ActiveFocusSnapshot(
+        startedAt: Date(timeIntervalSince1970: 50_000),
+        plannedDuration: 1_500,
+        mode: .quietMode,
+        background: .forest,
+        quote: nil
+    )
+    let store = ActiveFocusStore(fileURL: url)
+    try store.save(snapshot)
+    try? FileManager.default.removeItem(at: backupURL)
+
+    #expect(try store.load() == snapshot)
+    #expect(FileManager.default.fileExists(atPath: backupURL.path))
+
+    try Data("invalid-active-focus".utf8).write(to: url, options: .atomic)
+    #expect(try store.load() == snapshot)
+
+    try store.clear()
+    #expect(!FileManager.default.fileExists(atPath: url.path))
+    #expect(!FileManager.default.fileExists(atPath: backupURL.path))
 }
 
 @Test("full lock requests an assessment session only when needed")
