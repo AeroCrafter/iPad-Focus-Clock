@@ -2,6 +2,13 @@ import Foundation
 import Testing
 @testable import FocusClockCore
 
+@Test("dashboard adapts when a window cannot fit the landscape layout")
+func dashboardLayoutAdaptsToWindowWidth() {
+    #expect(DashboardLayoutPolicy.presentation(forWidth: 834) == .compact)
+    #expect(DashboardLayoutPolicy.presentation(forWidth: 1_024) == .compact)
+    #expect(DashboardLayoutPolicy.presentation(forWidth: 1_180) == .regular)
+}
+
 @Test("completed sessions contribute planned focus time")
 func completedSessionContributesToStats() {
     let session = FocusSession(

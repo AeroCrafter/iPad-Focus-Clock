@@ -5,26 +5,21 @@ struct FocusHomeView: View {
     @EnvironmentObject private var model: FocusClockAppModel
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 28) {
-                PageHeader(
-                    eyebrow: model.text.focus.uppercased(),
-                    title: model.text.focus,
-                    subtitle: model.settings.language == .chinese ? "给真正重要的事留出空间。" : "Time for what matters."
-                )
+        GeometryReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 28) {
+                    PageHeader(
+                        eyebrow: model.text.focus.uppercased(),
+                        title: model.text.focus,
+                        subtitle: model.settings.language == .chinese ? "给真正重要的事留出空间。" : "Time for what matters."
+                    )
 
-                HStack(alignment: .top, spacing: 22) {
-                    FocusSetupCard()
-                        .frame(maxWidth: 680)
-
-                    AISuggestionCard()
-                        .frame(maxWidth: 330)
+                    setupCards(compact: proxy.size.width < 900)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: 1120, alignment: .leading)
+                .padding(.horizontal, proxy.size.width < 900 ? 16 : 32)
+                .padding(.vertical, 10)
             }
-            .frame(maxWidth: 1120, alignment: .leading)
-            .padding(.horizontal, 32)
-            .padding(.vertical, 10)
         }
         .sheet(isPresented: Binding(
             get: { model.showProtectionPreflight },
@@ -41,6 +36,24 @@ struct FocusHomeView: View {
             FocusProtectionGuideView()
                 .environmentObject(model)
                 .presentationDetents([.large])
+        }
+    }
+
+    @ViewBuilder
+    private func setupCards(compact: Bool) -> some View {
+        if compact {
+            VStack(alignment: .leading, spacing: 18) {
+                FocusSetupCard()
+                AISuggestionCard()
+            }
+        } else {
+            HStack(alignment: .top, spacing: 22) {
+                FocusSetupCard()
+                    .frame(maxWidth: 680)
+                AISuggestionCard()
+                    .frame(maxWidth: 330)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

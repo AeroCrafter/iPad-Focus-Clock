@@ -1,5 +1,16 @@
 import Foundation
 
+public enum DashboardPresentation: Sendable {
+    case compact
+    case regular
+}
+
+public enum DashboardLayoutPolicy {
+    public static func presentation(forWidth width: Double) -> DashboardPresentation {
+        width < 1_100 ? .compact : .regular
+    }
+}
+
 public enum FocusMode: String, CaseIterable, Codable, Sendable, Identifiable {
     case fullLock
     case quietMode
