@@ -136,6 +136,8 @@ private struct CompactNavigationBar: View {
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("compact-navigation")
     }
 }
 
