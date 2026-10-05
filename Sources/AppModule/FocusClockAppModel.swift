@@ -333,7 +333,14 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     func endFocus() {
-        finish(status: .interrupted)
+        finish(status: .interrupted, interruptionReason: .endedEarly)
+    }
+
+    func handleAppEnteredBackground() {
+        guard let reason = FocusInterruptionPolicy.reasonWhenEnteringBackground(
+            isFocusing: isFocusing
+        ) else { return }
+        finish(status: .interrupted, interruptionReason: reason)
     }
 
     func updateSettings(_ update: (inout FocusSettings) -> Void) {
@@ -548,9 +555,16 @@ final class FocusClockAppModel: ObservableObject {
 #endif
     }
 
-    private func finish(status: FocusSessionStatus) {
+    private func finish(
+        status: FocusSessionStatus,
+        interruptionReason: FocusInterruptionReason? = nil
+    ) {
         let endedAt = Date()
-        guard let session = lifecycle.finish(at: endedAt, status: status) else { return }
+        guard let session = lifecycle.finish(
+            at: endedAt,
+            status: status,
+            interruptionReason: interruptionReason
+        ) else { return }
         sessions.append(session)
         try? sessionStore.save(sessions)
         try? activeStore.clear()
@@ -583,7 +597,8 @@ final class FocusClockAppModel: ObservableObject {
             duration: TimeInterval,
             elapsed: TimeInterval,
             mode: FocusMode,
-            status: FocusSessionStatus
+            status: FocusSessionStatus,
+            interruptionReason: FocusInterruptionReason? = nil
         ) -> FocusSession {
             return FocusSession(
                 startedAt: startedAt,
@@ -592,13 +607,14 @@ final class FocusClockAppModel: ObservableObject {
                 elapsedDuration: elapsed,
                 mode: mode,
                 status: status,
+                interruptionReason: interruptionReason,
                 quote: QuoteLibrary.suggestion(for: .english)?.text
             )
         }
 
         return [
             session(startedAt: date(daysAgo: 0, hour: 9, minute: 15), duration: 25 * 60, elapsed: 25 * 60, mode: .fullLock, status: .completed),
-            session(startedAt: date(daysAgo: 0, hour: 11, minute: 10), duration: 50 * 60, elapsed: 11 * 60, mode: .quietMode, status: .interrupted),
+            session(startedAt: date(daysAgo: 0, hour: 11, minute: 10), duration: 50 * 60, elapsed: 11 * 60, mode: .quietMode, status: .interrupted, interruptionReason: .leftApp),
             session(startedAt: date(daysAgo: 2, hour: 10, minute: 0), duration: 50 * 60, elapsed: 50 * 60, mode: .quietMode, status: .completed),
             session(startedAt: date(daysAgo: 5, hour: 15, minute: 30), duration: 90 * 60, elapsed: 90 * 60, mode: .fullLock, status: .completed)
         ]
@@ -707,6 +723,12 @@ struct AppText {
     var analysisSubtitle: String { language == .chinese ? "看见节奏，建立更稳定的专注。" : "See your focus patterns. Build a calmer, more productive you." }
     var completed: String { language == .chinese ? "已完成" : "Completed" }
     var interrupted: String { language == .chinese ? "已中断" : "Interrupted" }
+    var interruptionReasons: String { language == .chinese ? "中断原因" : "Interruption reasons" }
+    var leftApp: String { language == .chinese ? "离开 App" : "Left app" }
+    var endedEarly: String { language == .chinese ? "主动结束" : "Ended early" }
+    var restrictedAppAttempt: String {
+        language == .chinese ? "受限应用尝试" : "Restricted app attempts"
+    }
     var focused: String { language == .chinese ? "专注时长" : "focused" }
     var focusTime: String { language == .chinese ? "专注时间" : "Focus time" }
     var noSessions: String { language == .chinese ? "还没有专注记录" : "No focus sessions yet" }
@@ -816,6 +838,14 @@ struct AppText {
         switch mode {
         case .fullLock: fullLock
         case .quietMode: quietMode
+        }
+    }
+
+    func interruptionReasonTitle(_ reason: FocusInterruptionReason) -> String {
+        switch reason {
+        case .leftApp: leftApp
+        case .endedEarly: endedEarly
+        case .restrictedAppAttempt: restrictedAppAttempt
         }
     }
 

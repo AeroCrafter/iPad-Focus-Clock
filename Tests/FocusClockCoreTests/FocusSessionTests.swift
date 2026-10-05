@@ -560,6 +560,99 @@ func lifecycleRefusesEarlyCompletion() {
     #expect(lifecycle.isActive)
 }
 
+@Test("session persistence preserves an app departure interruption")
+func sessionPersistencePreservesAppDepartureInterruption() throws {
+    let json = """
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "startedAt": 0,
+      "endedAt": 60,
+      "plannedDuration": 1500,
+      "elapsedDuration": 60,
+      "mode": "quietMode",
+      "status": "interrupted",
+      "interruptionReason": "leftApp"
+    }
+    """.data(using: .utf8)!
+
+    let session = try JSONDecoder().decode(FocusSession.self, from: json)
+    let encoded = try JSONEncoder().encode(session)
+    let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+
+    #expect(object["interruptionReason"] as? String == "leftApp")
+}
+
+@Test("session lifecycle records why focus was interrupted")
+func sessionLifecycleRecordsInterruptionReason() {
+    let start = Date(timeIntervalSince1970: 30_000)
+    var lifecycle = FocusSessionLifecycle()
+
+    let started = lifecycle.start(
+        at: start,
+        plannedDuration: 1_500,
+        mode: .quietMode,
+        quote: nil
+    )
+    #expect(started)
+
+    let session = lifecycle.finish(
+        at: start.addingTimeInterval(90),
+        status: .interrupted,
+        interruptionReason: .leftApp
+    )
+
+    #expect(session?.interruptionReason == .leftApp)
+}
+
+@Test("backgrounding interrupts only an active focus session")
+func backgroundingInterruptionPolicy() {
+    #expect(FocusInterruptionPolicy.reasonWhenEnteringBackground(isFocusing: true) == .leftApp)
+    #expect(FocusInterruptionPolicy.reasonWhenEnteringBackground(isFocusing: false) == nil)
+}
+
+@Test("analysis separates interruption reasons")
+func analysisSeparatesInterruptionReasons() {
+    let start = Date(timeIntervalSince1970: 40_000)
+    let sessions = [
+        FocusSession(
+            startedAt: start,
+            endedAt: start.addingTimeInterval(60),
+            plannedDuration: 1_500,
+            elapsedDuration: 60,
+            mode: .quietMode,
+            status: .interrupted,
+            interruptionReason: .leftApp,
+            quote: nil
+        ),
+        FocusSession(
+            startedAt: start,
+            endedAt: start.addingTimeInterval(120),
+            plannedDuration: 1_500,
+            elapsedDuration: 120,
+            mode: .quietMode,
+            status: .interrupted,
+            interruptionReason: .endedEarly,
+            quote: nil
+        ),
+        FocusSession(
+            startedAt: start,
+            endedAt: start.addingTimeInterval(180),
+            plannedDuration: 1_500,
+            elapsedDuration: 180,
+            mode: .fullLock,
+            status: .interrupted,
+            interruptionReason: .restrictedAppAttempt,
+            quote: nil
+        )
+    ]
+
+    let reasons = FocusAnalytics(sessions: sessions).interruptionSummary(for: .all)
+
+    #expect(reasons.leftAppCount == 1)
+    #expect(reasons.endedEarlyCount == 1)
+    #expect(reasons.restrictedAppAttemptCount == 1)
+}
+
 @Test("active focus store round trips an in-progress session")
 func activeFocusStoreRoundTrips() throws {
     let url = FileManager.default.temporaryDirectory

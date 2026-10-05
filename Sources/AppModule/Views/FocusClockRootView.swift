@@ -28,8 +28,16 @@ struct FocusClockRootView: View {
         .onChange(of: model.isFocusing) { _, _ in updateIdleTimer() }
         .onChange(of: model.settings.keepScreenAwake) { _, _ in updateIdleTimer() }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            model.refreshProtectionStatus()
+            switch phase {
+            case .active:
+                model.refreshProtectionStatus()
+            case .background:
+                model.handleAppEnteredBackground()
+            case .inactive:
+                break
+            @unknown default:
+                break
+            }
         }
         .onDisappear {
 #if os(iOS)

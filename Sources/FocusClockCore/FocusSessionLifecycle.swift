@@ -33,7 +33,8 @@ public struct FocusSessionLifecycle: Sendable {
 
     public mutating func finish(
         at endedAt: Date,
-        status: FocusSessionStatus
+        status: FocusSessionStatus,
+        interruptionReason: FocusInterruptionReason? = nil
     ) -> FocusSession? {
         guard let activeFocus else { return nil }
 
@@ -62,6 +63,7 @@ public struct FocusSessionLifecycle: Sendable {
             elapsedDuration: elapsedDuration,
             mode: activeFocus.mode,
             status: status,
+            interruptionReason: status == .interrupted ? interruptionReason : nil,
             quote: activeFocus.quote
         )
     }

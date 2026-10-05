@@ -125,6 +125,24 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.buttons["start-focus"].waitForExistence(timeout: 5))
     }
 
+    func testLeavingFocusClockRecordsAnAppDeparture() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["mode-quietMode"].tap()
+        app.buttons["start-focus"].tap()
+        XCTAssertTrue(app.buttons["end-focus"].waitForExistence(timeout: 5))
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+
+        XCTAssertTrue(app.buttons["start-focus"].waitForExistence(timeout: 5))
+        app.buttons["page-history"].tap()
+        app.buttons["history-session"].tap()
+        XCTAssertTrue(app.staticTexts["Left app"].waitForExistence(timeout: 5))
+    }
+
     func testEndConfirmationDisablesUnderlyingExitButton() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
@@ -317,6 +335,7 @@ final class FocusClockUITests: XCTestCase {
 
         app.buttons["page-analysis"].tap()
         XCTAssertTrue(app.staticTexts["100% complete"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["interruption-left-app"].waitForExistence(timeout: 5))
     }
 
     func testAnalysisHeatmapUsesCurrentWeekdayOrder() {

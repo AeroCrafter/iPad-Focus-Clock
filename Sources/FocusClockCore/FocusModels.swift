@@ -30,6 +30,20 @@ public enum FocusSessionStatus: String, Codable, Sendable {
     case interrupted
 }
 
+public enum FocusInterruptionReason: String, Codable, Sendable {
+    case leftApp
+    case endedEarly
+    case restrictedAppAttempt
+}
+
+public enum FocusInterruptionPolicy {
+    public static func reasonWhenEnteringBackground(
+        isFocusing: Bool
+    ) -> FocusInterruptionReason? {
+        isFocusing ? .leftApp : nil
+    }
+}
+
 public enum HistoryRange: String, CaseIterable, Identifiable, Sendable {
     case today
     case yesterday
@@ -62,6 +76,7 @@ public struct FocusSession: Identifiable, Codable, Equatable, Sendable {
     public let elapsedDuration: TimeInterval
     public let mode: FocusMode
     public let status: FocusSessionStatus
+    public let interruptionReason: FocusInterruptionReason?
     public let quote: String?
 
     public init(
@@ -72,6 +87,7 @@ public struct FocusSession: Identifiable, Codable, Equatable, Sendable {
         elapsedDuration: TimeInterval,
         mode: FocusMode,
         status: FocusSessionStatus,
+        interruptionReason: FocusInterruptionReason? = nil,
         quote: String?
     ) {
         self.id = id
@@ -81,6 +97,7 @@ public struct FocusSession: Identifiable, Codable, Equatable, Sendable {
         self.elapsedDuration = max(0, elapsedDuration)
         self.mode = mode
         self.status = status
+        self.interruptionReason = interruptionReason
         self.quote = quote
     }
 }
@@ -101,6 +118,22 @@ public struct FocusStats: Equatable, Sendable {
     public var completionRate: Double {
         guard totalCount > 0 else { return 0 }
         return Double(completedCount) / Double(totalCount)
+    }
+}
+
+public struct FocusInterruptionStats: Equatable, Sendable {
+    public let leftAppCount: Int
+    public let endedEarlyCount: Int
+    public let restrictedAppAttemptCount: Int
+
+    public init(
+        leftAppCount: Int,
+        endedEarlyCount: Int,
+        restrictedAppAttemptCount: Int
+    ) {
+        self.leftAppCount = leftAppCount
+        self.endedEarlyCount = endedEarlyCount
+        self.restrictedAppAttemptCount = restrictedAppAttemptCount
     }
 }
 
@@ -181,6 +214,21 @@ public struct FocusAnalytics: Sendable {
         calendar: Calendar = .current
     ) -> FocusStats {
         stats(for: sessions(for: range, now: now, calendar: calendar))
+    }
+
+    public func interruptionSummary(
+        for range: HistoryRange,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> FocusInterruptionStats {
+        let filtered = sessions(for: range, now: now, calendar: calendar)
+        return FocusInterruptionStats(
+            leftAppCount: filtered.count { $0.interruptionReason == .leftApp },
+            endedEarlyCount: filtered.count { $0.interruptionReason == .endedEarly },
+            restrictedAppAttemptCount: filtered.count {
+                $0.interruptionReason == .restrictedAppAttempt
+            }
+        )
     }
 
     public func comparison(

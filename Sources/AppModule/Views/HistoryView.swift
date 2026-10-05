@@ -178,6 +178,12 @@ private struct HistorySessionDetailView: View {
                         DetailRow(title: model.text.plannedDuration, value: durationString(session.plannedDuration))
                         DetailRow(title: model.text.actualDuration, value: durationString(session.elapsedDuration))
                         DetailRow(title: model.text.mode, value: model.text.modeTitle(session.mode))
+                        if let reason = session.interruptionReason {
+                            DetailRow(
+                                title: model.text.interruptionReasons,
+                                value: model.text.interruptionReasonTitle(reason)
+                            )
+                        }
                     }
                     .padding(.horizontal, 18)
                     .focusGlassCard(radius: 22)

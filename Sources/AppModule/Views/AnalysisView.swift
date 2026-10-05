@@ -24,6 +24,10 @@ struct AnalysisView: View {
     @EnvironmentObject private var model: FocusClockAppModel
 
     private var stats: FocusStats { model.summary(for: model.analysisRange) }
+    private var interruptionStats: FocusInterruptionStats {
+        FocusAnalytics(sessions: model.sessions)
+            .interruptionSummary(for: model.analysisRange, now: model.now)
+    }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -60,6 +64,8 @@ struct AnalysisView: View {
                     AnalysisMetric(value: "\(stats.interruptedCount)", label: model.text.interrupted, symbol: "xmark", tint: FocusClockTheme.coral)
                 }
 
+                InterruptionBreakdownCard(stats: interruptionStats)
+
                 ModeComparisonCard(
                     stats: FocusAnalytics(sessions: model.sessions)
                         .modeSummary(for: model.analysisRange, now: model.now),
@@ -90,6 +96,40 @@ struct AnalysisView: View {
 
     private func formatDuration(_ seconds: Int) -> String {
         model.text.durationValue(seconds)
+    }
+}
+
+private struct InterruptionBreakdownCard: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+    let stats: FocusInterruptionStats
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(model.text.interruptionReasons)
+                .font(.headline)
+
+            HStack(spacing: 18) {
+                reason(model.text.leftApp, value: stats.leftAppCount, id: "interruption-left-app")
+                reason(model.text.endedEarly, value: stats.endedEarlyCount, id: "interruption-ended-early")
+            }
+        }
+        .padding(20)
+        .focusGlassCard(radius: 24)
+    }
+
+    private func reason(_ title: String, value: Int, id: String) -> some View {
+        HStack(spacing: 10) {
+            Text("\(value)")
+                .font(.title3.weight(.semibold))
+                .monospacedDigit()
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(FocusClockTheme.secondaryText)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
     }
 }
 
