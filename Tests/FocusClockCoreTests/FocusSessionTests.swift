@@ -206,6 +206,7 @@ func settingsStoreRoundTripsPreferences() throws {
     let settings = FocusSettings(
         language: .chinese,
         defaultDurationMinutes: 90,
+        defaultDurationSeconds: 5_461,
         defaultMode: .quietMode,
         background: .sunrise,
         keepScreenAwake: false,
@@ -221,6 +222,7 @@ func settingsStoreRoundTripsPreferences() throws {
 
     let loaded = try store.load()
     #expect(loaded == settings)
+    #expect(loaded.defaultDurationSeconds == 5_461)
     #expect(loaded.customQuoteSource == "Focus Clock editorial")
     #expect(loaded.customQuoteIsVerified)
 }
@@ -232,6 +234,7 @@ func settingsDecodingNormalizesDuration() throws {
     let settings = try JSONDecoder().decode(FocusSettings.self, from: data)
 
     #expect(settings.defaultDurationMinutes == 180)
+    #expect(settings.defaultDurationSeconds == 180 * 60)
 }
 
 @Test("reset plan clears custom quote and background assets")

@@ -32,6 +32,14 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(waitForValue("01", element: second))
         hour.swipeUp()
         XCTAssertTrue(waitForValue("01", element: hour))
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+
+        XCTAssertTrue(waitForValue("01", element: app.descendants(matching: .any)["clock-unit-hour"]))
+        XCTAssertTrue(waitForValue("51", element: app.descendants(matching: .any)["clock-unit-minute"]))
+        XCTAssertTrue(waitForValue("01", element: app.descendants(matching: .any)["clock-unit-second"]))
     }
 
     func testHorizontalSwipesNavigateDashboardPages() {

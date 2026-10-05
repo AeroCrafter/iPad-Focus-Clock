@@ -112,6 +112,7 @@ final class FocusClockAppModel: ObservableObject {
         let loadedSettings = (try? settingsStore.load()) ?? FocusSettings()
         settings = loadedSettings
         selectedDurationMinutes = loadedSettings.defaultDurationMinutes
+        selectedDurationRemainderSeconds = loadedSettings.defaultDurationSeconds % 60
         selectedMode = loadedSettings.defaultMode
         let loadedSessions = (try? sessionStore.load()) ?? []
         sessions = loadedSessions
@@ -337,11 +338,11 @@ final class FocusClockAppModel: ObservableObject {
 
     func updateSettings(_ update: (inout FocusSettings) -> Void) {
         let previousLanguage = settings.language
-        let previousDuration = settings.defaultDurationMinutes
+        let previousDuration = settings.defaultDurationSeconds
         update(&settings)
-        if settings.defaultDurationMinutes != previousDuration {
+        if settings.defaultDurationSeconds != previousDuration {
             selectedDurationMinutes = settings.defaultDurationMinutes
-            selectedDurationRemainderSeconds = 0
+            selectedDurationRemainderSeconds = settings.defaultDurationSeconds % 60
         }
         selectedMode = settings.defaultMode
         quoteText = settings.customQuote
@@ -382,17 +383,18 @@ final class FocusClockAppModel: ObservableObject {
     func selectDuration(minutes: Int) {
         let normalized = FocusDurationPolicy.normalized(minutes)
         settings.defaultDurationMinutes = normalized
-        selectedDurationMinutes = normalized
-        selectedDurationRemainderSeconds = 0
+        selectedDurationMinutes = settings.defaultDurationMinutes
+        selectedDurationRemainderSeconds = settings.defaultDurationSeconds % 60
         saveSettings()
     }
 
     func adjustSelectedDuration(_ component: DurationComponent, by delta: Int) {
-        let maximum = 23 * 3_600 + 59 * 60 + 59
         let adjusted = selectedDurationTotalSeconds + component.stepSeconds * delta
-        let clamped = min(max(adjusted, 1), maximum)
+        let clamped = FocusDurationSecondsPolicy.normalized(adjusted)
         selectedDurationMinutes = clamped / 60
         selectedDurationRemainderSeconds = clamped % 60
+        settings.defaultDurationSeconds = clamped
+        saveSettings()
     }
 
     func navigatePage(by delta: Int) {
