@@ -2,19 +2,29 @@ import Foundation
 
 public final class FocusSessionStore: @unchecked Sendable {
     private let fileURL: URL
+    private let backupURL: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
 
     public init(fileURL: URL) {
         self.fileURL = fileURL
+        backupURL = fileURL.appendingPathExtension("backup")
         encoder = JSONEncoder()
         decoder = JSONDecoder()
     }
 
     public func load() throws -> [FocusSession] {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            return try loadBackup() ?? []
+        }
         let data = try Data(contentsOf: fileURL)
-        return try decoder.decode([FocusSession].self, from: data)
+        do {
+            return try decoder.decode([FocusSession].self, from: data)
+        } catch {
+            guard let recovered = try loadBackup() else { throw error }
+            try? encoder.encode(recovered).write(to: fileURL, options: .atomic)
+            return recovered
+        }
     }
 
     public func save(_ sessions: [FocusSession]) throws {
@@ -25,11 +35,20 @@ public final class FocusSessionStore: @unchecked Sendable {
         )
         let data = try encoder.encode(sessions)
         try data.write(to: fileURL, options: .atomic)
+        try data.write(to: backupURL, options: .atomic)
     }
 
     public func append(_ session: FocusSession) throws {
         var sessions = try load()
         sessions.append(session)
         try save(sessions)
+    }
+
+    private func loadBackup() throws -> [FocusSession]? {
+        guard FileManager.default.fileExists(atPath: backupURL.path) else { return nil }
+        return try decoder.decode(
+            [FocusSession].self,
+            from: Data(contentsOf: backupURL)
+        )
     }
 }

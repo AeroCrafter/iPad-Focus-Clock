@@ -213,6 +213,32 @@ func sessionStoreRoundTripsSessions() throws {
     #expect(try store.load() == [session])
 }
 
+@Test("session store recovers history from its atomic backup")
+func sessionStoreRecoversFromBackup() throws {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("focus-clock-recovery-\(UUID().uuidString).json")
+    let backupURL = url.appendingPathExtension("backup")
+    defer {
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: backupURL)
+    }
+
+    let session = FocusSession(
+        startedAt: Date(timeIntervalSince1970: 1_000),
+        endedAt: Date(timeIntervalSince1970: 1_060),
+        plannedDuration: 60,
+        elapsedDuration: 60,
+        mode: .quietMode,
+        status: .completed,
+        quote: nil
+    )
+    let store = FocusSessionStore(fileURL: url)
+    try store.save([session])
+    try Data("not-json".utf8).write(to: url, options: .atomic)
+
+    #expect(try store.load() == [session])
+}
+
 @Test("settings store round trips language and focus defaults")
 func settingsStoreRoundTripsPreferences() throws {
     let url = FileManager.default.temporaryDirectory
