@@ -215,6 +215,32 @@ func quoteLibraryFiltersCandidates() {
     #expect(filtered.allSatisfy { $0.source?.isEmpty == false })
 }
 
+@Test("quote filtering rejects candidates mislabeled as another language")
+func quoteFilteringRejectsMislabeledLanguage() {
+    let candidates = [
+        QuoteCandidate(
+            text: "This is not Chinese.",
+            source: "Reviewed source",
+            language: .chinese,
+            isVerified: true,
+            isSafe: true
+        ),
+        QuoteCandidate(
+            text: "让注意力回到当下。",
+            source: "Reviewed source",
+            language: .chinese,
+            isVerified: true,
+            isSafe: true
+        )
+    ]
+
+    let filtered = QuoteLibrary.filtered(candidates, language: .chinese)
+
+    #expect(filtered.map(\.text) == ["让注意力回到当下。"])
+    #expect(QuoteLibrary.matchesLanguage("Stay present.", language: .english))
+    #expect(!QuoteLibrary.matchesLanguage("保持当下。", language: .english))
+}
+
 @Test("session store round trips sessions")
 func sessionStoreRoundTripsSessions() throws {
     let url = FileManager.default.temporaryDirectory

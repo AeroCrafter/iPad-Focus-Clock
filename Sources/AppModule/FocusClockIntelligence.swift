@@ -60,9 +60,10 @@ enum FocusClockIntelligence {
         return "You have a rhythm. Schedule the next block when your energy is most stable."
     }
 
-    static func acceptsSuggestion(_ value: String) -> Bool {
+    static func acceptsSuggestion(_ value: String, language: AppLanguage) -> Bool {
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return QuoteLibrary.acceptsCustom(text) &&
+            QuoteLibrary.matchesLanguage(text, language: language) &&
             !text.contains("\"") &&
             !text.contains("“") &&
             !text.contains("”")
@@ -79,7 +80,7 @@ enum FocusClockIntelligence {
                     """)
                 let response = try await session.respond(to: suggestionPrompt(stats: stats, language: language))
                 let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
-                if acceptsSuggestion(text) { return text }
+                if acceptsSuggestion(text, language: language) { return text }
             } catch {
                 return nil
             }
@@ -112,7 +113,7 @@ enum FocusClockIntelligence {
                 let session = LanguageModelSession(instructions: quoteDraftPrompt(language: language, query: query))
                 let response = try await session.respond(to: "Create a short line that helps someone return to the present moment.")
                 let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
-                return acceptsSuggestion(text) ? text : nil
+                return acceptsSuggestion(text, language: language) ? text : nil
             } catch {
                 return nil
             }

@@ -108,6 +108,7 @@ public enum QuoteLibrary {
     ) -> [QuoteCandidate] {
         candidates.filter {
             $0.language == language &&
+            matchesLanguage($0.text, language: language) &&
             $0.isVerified &&
             $0.isSafe &&
             hasUsableSource($0.source) &&
@@ -155,6 +156,28 @@ public enum QuoteLibrary {
             !lowercased.contains("https://") &&
             !lowercased.contains("www.") &&
             !lowercased.contains("://")
+    }
+
+    public static func matchesLanguage(_ text: String, language: AppLanguage) -> Bool {
+        let scalars = text.unicodeScalars
+        let hasHan = scalars.contains { scalar in
+            switch scalar.value {
+            case 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF,
+                 0x20000...0x2FA1F:
+                true
+            default:
+                false
+            }
+        }
+
+        switch language {
+        case .chinese:
+            return hasHan
+        case .english:
+            return hasHan == false && scalars.contains {
+                (0x41...0x5A).contains($0.value) || (0x61...0x7A).contains($0.value)
+            }
+        }
     }
 
     private static func hasUsableSource(_ source: String?) -> Bool {
