@@ -326,6 +326,34 @@ func settingsStoreRoundTripsPreferences() throws {
     #expect(loaded.customQuoteIsVerified)
 }
 
+@Test("settings store restores preferences from backup")
+func settingsStoreRestoresFromBackup() throws {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("focus-clock-settings-recovery-\(UUID().uuidString).json")
+    let backupURL = url.appendingPathExtension("backup")
+    defer {
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: backupURL)
+    }
+
+    let settings = FocusSettings(
+        language: .chinese,
+        defaultDurationMinutes: 90,
+        defaultMode: .quietMode,
+        customQuote: "让注意力回到当下。",
+        customLivePhotoAssetIdentifier: "live-asset"
+    )
+    let store = FocusSettingsStore(fileURL: url)
+    try store.save(settings)
+    try FileManager.default.removeItem(at: backupURL)
+
+    #expect(try store.load() == settings)
+    #expect(FileManager.default.fileExists(atPath: backupURL.path))
+
+    try Data("invalid-settings".utf8).write(to: url, options: .atomic)
+    #expect(try store.load() == settings)
+}
+
 @Test("settings decoding normalizes out-of-range custom durations")
 func settingsDecodingNormalizesDuration() throws {
     let data = Data(#"{"language":"english","defaultDurationMinutes":183,"defaultMode":"fullLock","background":"coast","keepScreenAwake":true,"aiSuggestions":true,"motionEnabled":true,"customQuote":null,"customLivePhotoAssetIdentifier":null}"#.utf8)
