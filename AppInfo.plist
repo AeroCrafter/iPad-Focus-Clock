@@ -16,6 +16,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Focus Clock uses your photos as a calm focus background.</string>
+	<key>NSFocusStatusUsageDescription</key>
+	<string>FocusClock reads whether System Focus is active so it can report notification-silencing status. FocusClock 读取系统专注状态，用于显示通知是否已静默。</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

@@ -557,8 +557,35 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Assessment Lock"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["refresh-protection-status"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["request-focus-status-access"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(identifier: "Done").count, 1)
         XCTAssertFalse(app.buttons["open-ipad-settings"].exists)
+    }
+
+    func testFocusStatusAuthorizationCanBeRequested() {
+        addUIInterruptionMonitor(withDescription: "Focus status permission") { alert in
+            for title in ["Allow", "OK"] where alert.buttons[title].exists {
+                alert.buttons[title].tap()
+                return true
+            }
+            return false
+        }
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+        app.buttons["page-settings"].tap()
+
+        let protection = app.buttons["system-protection"]
+        XCTAssertTrue(protection.waitForExistence(timeout: 5))
+        if !protection.isHittable { app.swipeUp() }
+        protection.tap()
+        XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
+
+        app.buttons["request-focus-status-access"].tap()
+        app.tap()
+
+        XCTAssertTrue(app.staticTexts["Focus is off"].waitForExistence(timeout: 5))
     }
 
     func testProtectionGuideUsesCompactGroupedLayout() {

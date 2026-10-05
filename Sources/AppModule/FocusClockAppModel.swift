@@ -95,6 +95,8 @@ final class FocusClockAppModel: ObservableObject {
     @Published private(set) var aiAvailability: FocusIntelligenceAvailability
     @Published private(set) var quoteDraftIsGenerating = false
     @Published private(set) var assessmentLockStatus: AssessmentLockStatus = .idle
+    @Published private(set) var systemFocusAuthorizationStatus: INFocusStatusAuthorizationStatus = .notDetermined
+    @Published private(set) var focusStatusAuthorizationRequestPending = false
     @Published private(set) var systemFocusEnabled = false
 
     private let sessionStore: FocusSessionStore
@@ -530,7 +532,23 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     func refreshProtectionStatus() {
-        systemFocusEnabled = INFocusStatusCenter.default.focusStatus.isFocused ?? false
+        let center = INFocusStatusCenter.default
+        systemFocusAuthorizationStatus = center.authorizationStatus
+        systemFocusEnabled = center.authorizationStatus == .authorized &&
+            (center.focusStatus.isFocused ?? false)
+    }
+
+    func requestFocusStatusAuthorization() {
+        guard focusStatusAuthorizationRequestPending == false else { return }
+        focusStatusAuthorizationRequestPending = true
+        INFocusStatusCenter.default.requestAuthorization { [weak self] status in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.focusStatusAuthorizationRequestPending = false
+                self.systemFocusAuthorizationStatus = status
+                self.refreshProtectionStatus()
+            }
+        }
     }
 
     private func startTicking() {
@@ -943,6 +961,9 @@ struct AppText {
     var customBackground: String { language == .chinese ? "自定义背景" : "Custom background" }
     var assessmentLock: String { language == .chinese ? "Assessment 锁定" : "Assessment Lock" }
     var systemFocus: String { language == .chinese ? "系统 Focus" : "System Focus" }
+    var requestFocusStatusAccess: String {
+        language == .chinese ? "允许读取系统 Focus 状态" : "Allow System Focus status access"
+    }
     var enabled: String { language == .chinese ? "已开启" : "Enabled" }
     var notEnabled: String { language == .chinese ? "未开启" : "Not enabled" }
     var systemProtection: String { language == .chinese ? "系统保护" : "System protection" }

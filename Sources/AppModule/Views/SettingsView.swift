@@ -1,5 +1,6 @@
 import SwiftUI
 import FocusClockCore
+import Intents
 #if os(iOS)
 import UIKit
 #endif
@@ -319,11 +320,26 @@ struct FocusProtectionGuideView: View {
                             CompactProtectionStatusRow(
                                 title: model.text.systemFocus,
                                 detail: systemFocusPurpose,
-                                status: model.systemFocusEnabled ? activeText : notDetectedText,
-                                tint: model.systemFocusEnabled ? FocusClockTheme.mint : FocusClockTheme.accent,
+                                status: systemFocusStatusText,
+                                tint: systemFocusStatusTint,
                                 symbol: model.systemFocusEnabled ? "moon.fill" : "moon"
                             )
                             .accessibilityIdentifier("protection-status-system-focus")
+
+                            Divider()
+                                .padding(.leading, 54)
+                                .overlay(FocusClockTheme.hairline)
+
+                            Button {
+                                model.requestFocusStatusAuthorization()
+                            } label: {
+                                Label(model.text.requestFocusStatusAccess, systemImage: "person.badge.key")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                                    .padding(.horizontal, 18)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("request-focus-status-access")
                         }
                         .focusGlassCard(radius: 22)
                         .accessibilityElement(children: .contain)
@@ -460,6 +476,39 @@ struct FocusProtectionGuideView: View {
         case .requesting: FocusClockTheme.accent
         case .idle: FocusClockTheme.secondaryText
         case .unavailable: FocusClockTheme.coral
+        }
+    }
+
+    private var systemFocusStatusText: String {
+        if model.focusStatusAuthorizationRequestPending {
+            return model.settings.language == .chinese ? "正在请求授权" : "Requesting access"
+        }
+        return switch model.systemFocusAuthorizationStatus {
+        case .authorized:
+            model.systemFocusEnabled
+                ? activeText
+                : (model.settings.language == .chinese ? "Focus 未开启" : "Focus is off")
+        case .denied:
+            model.settings.language == .chinese ? "访问被拒绝" : "Access denied"
+        case .restricted:
+            model.settings.language == .chinese ? "访问受限" : "Access restricted"
+        case .notDetermined:
+            model.settings.language == .chinese ? "需要授权" : "Authorization required"
+        @unknown default:
+            notDetectedText
+        }
+    }
+
+    private var systemFocusStatusTint: Color {
+        switch model.systemFocusAuthorizationStatus {
+        case .authorized:
+            model.systemFocusEnabled ? FocusClockTheme.mint : FocusClockTheme.accent
+        case .denied, .restricted:
+            FocusClockTheme.coral
+        case .notDetermined:
+            FocusClockTheme.accent
+        @unknown default:
+            FocusClockTheme.secondaryText
         }
     }
 }
