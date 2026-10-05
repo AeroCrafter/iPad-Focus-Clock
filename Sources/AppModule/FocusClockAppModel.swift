@@ -109,7 +109,7 @@ final class FocusClockAppModel: ObservableObject {
             try? sessionStore.save(Self.uiTestFixtureSessions(now: Date()))
         }
 
-        let loadedSettings = (try? settingsStore.load()) ?? FocusSettings()
+        let loadedSettings = (try? settingsStore.loadAndMigrate()) ?? FocusSettings()
         settings = loadedSettings
         selectedDurationMinutes = loadedSettings.defaultDurationMinutes
         selectedDurationRemainderSeconds = loadedSettings.defaultDurationSeconds % 60

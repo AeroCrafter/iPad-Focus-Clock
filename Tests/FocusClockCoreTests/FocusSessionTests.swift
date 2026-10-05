@@ -237,6 +237,23 @@ func settingsDecodingNormalizesDuration() throws {
     #expect(settings.defaultDurationSeconds == 180 * 60)
 }
 
+@Test("settings store writes migrated duration seconds back to disk")
+func settingsStorePersistsSchemaMigration() throws {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("focus-clock-legacy-settings-\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: url) }
+
+    let legacy = Data(#"{"language":"english","defaultDurationMinutes":40,"defaultMode":"fullLock","background":"charcoal","keepScreenAwake":true,"aiSuggestions":true,"motionEnabled":true}"#.utf8)
+    try legacy.write(to: url, options: .atomic)
+
+    let store = FocusSettingsStore(fileURL: url)
+    let settings = try store.loadAndMigrate()
+    let migrated = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+
+    #expect(settings.defaultDurationSeconds == 2_400)
+    #expect(migrated?["defaultDurationSeconds"] as? Int == 2_400)
+}
+
 @Test("reset plan clears custom quote and background assets")
 func resetPlanClearsUserPreferences() {
     let plan = FocusSettingsResetPlan()

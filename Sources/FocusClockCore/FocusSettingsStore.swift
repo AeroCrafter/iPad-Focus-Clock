@@ -16,6 +16,12 @@ public final class FocusSettingsStore: @unchecked Sendable {
         return try decoder.decode(FocusSettings.self, from: Data(contentsOf: fileURL))
     }
 
+    public func loadAndMigrate() throws -> FocusSettings {
+        let settings = try load()
+        try save(settings)
+        return settings
+    }
+
     public func save(_ settings: FocusSettings) throws {
         let directory = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(
