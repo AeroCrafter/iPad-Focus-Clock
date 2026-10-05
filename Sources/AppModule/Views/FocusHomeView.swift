@@ -347,9 +347,24 @@ private struct AISuggestionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Label(model.settings.language == .chinese ? "AI 建议" : "AI suggestion", systemImage: "sparkles")
-                .font(.headline)
-                .foregroundStyle(FocusClockTheme.accent)
+            HStack(spacing: 11) {
+                ZStack {
+                    Circle()
+                        .fill(FocusClockTheme.accent.opacity(0.16))
+                    Image(systemName: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(FocusClockTheme.accent)
+                }
+                .frame(width: 34, height: 34)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.settings.language == .chinese ? "AI 建议" : "AI suggestion")
+                        .font(.headline)
+                    Text(model.settings.language == .chinese ? "为下一次专注做一点准备" : "A small nudge for your next block")
+                        .font(.caption)
+                        .foregroundStyle(FocusClockTheme.secondaryText)
+                }
+            }
 
             Text(model.text.durationSuggestion(model.selectedDurationMinutes))
                 .font(.title3.weight(.medium))
@@ -405,6 +420,7 @@ private struct AISuggestionCard: View {
         .padding(24)
         .frame(maxWidth: .infinity, minHeight: 252, alignment: .topLeading)
         .focusGlassCard(radius: 28)
+        .accessibilityIdentifier("ai-suggestion-surface")
     }
 }
 
@@ -417,10 +433,10 @@ struct PageHeader: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(eyebrow)
                 .font(.caption.weight(.bold))
-                .tracking(3.2)
+                .tracking(2.8)
                 .foregroundStyle(FocusClockTheme.accent)
             Text(title)
-                .font(.system(size: 42, weight: .bold, design: .rounded))
+                .font(.system(size: 44, weight: .bold, design: .rounded))
             Text(subtitle)
                 .font(.title3)
                 .foregroundStyle(FocusClockTheme.secondaryText)
