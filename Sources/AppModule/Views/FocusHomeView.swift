@@ -14,11 +14,12 @@ struct FocusHomeView: View {
                         subtitle: model.settings.language == .chinese ? "给真正重要的事留出空间。" : "Time for what matters."
                     )
 
+                    FocusHeroCard()
                     setupCards(compact: proxy.size.width < 900)
                 }
                 .frame(maxWidth: 1120, alignment: .leading)
                 .padding(.horizontal, proxy.size.width < 900 ? 16 : 32)
-                .padding(.vertical, 10)
+                .padding(.vertical, 14)
             }
         }
         .sheet(isPresented: Binding(
@@ -55,6 +56,101 @@ struct FocusHomeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+private struct FocusHeroCard: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+
+    private var headline: String {
+        model.settings.language == .chinese ? "先从一件事开始。" : "Make room for one clear thing."
+    }
+
+    private var detail: String {
+        model.settings.language == .chinese
+            ? "把接下来的时间交给你正在做的事。"
+            : "Give the next block to the thing in front of you."
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 24) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(FocusClockTheme.warm)
+                        .frame(width: 7, height: 7)
+                    Text(model.settings.language == .chinese ? "今日意图" : "TODAY'S INTENTION")
+                        .font(.caption.weight(.bold))
+                        .tracking(2.1)
+                        .foregroundStyle(FocusClockTheme.warm)
+                }
+
+                Text(headline)
+                    .font(.system(size: 29, weight: .semibold, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(FocusClockTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 18)
+
+            VStack(alignment: .trailing, spacing: 7) {
+                Text(model.text.minuteValue(model.selectedDurationMinutes))
+                    .font(.system(size: 42, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                Text(model.settings.language == .chinese ? "准备开始" : "READY WHEN YOU ARE")
+                    .font(.caption.weight(.semibold))
+                    .tracking(1.2)
+                    .foregroundStyle(FocusClockTheme.secondaryText)
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.vertical, 26)
+        .frame(maxWidth: .infinity, minHeight: 206, alignment: .leading)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 31, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                FocusClockTheme.accentSoft.opacity(0.42),
+                                FocusClockTheme.surface.opacity(0.88),
+                                FocusClockTheme.background.opacity(0.96)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+
+                Circle()
+                    .stroke(Color.white.opacity(0.16), lineWidth: 1)
+                    .frame(width: 255, height: 255)
+                    .offset(x: 235, y: -82)
+
+                Circle()
+                    .stroke(FocusClockTheme.accent.opacity(0.26), lineWidth: 1)
+                    .frame(width: 165, height: 165)
+                    .offset(x: 276, y: -36)
+
+                LinearGradient(
+                    colors: [.clear, FocusClockTheme.accent.opacity(0.14)],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .blendMode(.screen)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 31, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 31, style: .continuous)
+                .stroke(Color.white.opacity(0.14), lineWidth: 0.8)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("focus-hero")
     }
 }
 
@@ -155,6 +251,8 @@ private struct FocusSetupCard: View {
         }
         .padding(28)
         .focusGlassCard(radius: 30)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("focus-setup-surface")
     }
 }
 

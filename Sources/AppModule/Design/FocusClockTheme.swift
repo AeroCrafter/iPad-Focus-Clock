@@ -5,24 +5,49 @@ import UIKit
 @preconcurrency import PhotosUI
 
 enum FocusClockTheme {
-    static let background = Color(red: 0.03, green: 0.035, blue: 0.045)
-    static let surface = Color(red: 0.08, green: 0.095, blue: 0.12)
-    static let secondarySurface = Color(red: 0.12, green: 0.14, blue: 0.17)
-    static let accent = Color(red: 0.35, green: 0.70, blue: 1.0)
+    static let background = Color(red: 0.025, green: 0.032, blue: 0.043)
+    static let surface = Color(red: 0.075, green: 0.09, blue: 0.115)
+    static let surfaceRaised = Color(red: 0.11, green: 0.13, blue: 0.16)
+    static let secondarySurface = Color(red: 0.15, green: 0.17, blue: 0.21)
+    static let accent = Color(red: 0.45, green: 0.70, blue: 0.98)
+    static let accentSoft = Color(red: 0.34, green: 0.56, blue: 0.84)
+    static let warm = Color(red: 0.98, green: 0.72, blue: 0.48)
     static let mint = Color(red: 0.40, green: 0.90, blue: 0.72)
     static let coral = Color(red: 1.0, green: 0.40, blue: 0.36)
-    static let secondaryText = Color.white.opacity(0.62)
-    static let faintText = Color.white.opacity(0.40)
+    static let secondaryText = Color.white.opacity(0.66)
+    static let faintText = Color.white.opacity(0.42)
+    static let hairline = Color.white.opacity(0.11)
 
     static let pageGradient = LinearGradient(
         colors: [
-            Color(red: 0.05, green: 0.07, blue: 0.10),
+            Color(red: 0.055, green: 0.075, blue: 0.11),
             background,
-            Color.black
+            Color(red: 0.008, green: 0.01, blue: 0.016)
         ],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
+}
+
+struct FocusPageBackground: View {
+    var body: some View {
+        ZStack {
+            FocusClockTheme.pageGradient
+
+            Circle()
+                .fill(FocusClockTheme.accent.opacity(0.12))
+                .frame(width: 520, height: 520)
+                .blur(radius: 90)
+                .offset(x: -320, y: -330)
+
+            Circle()
+                .fill(FocusClockTheme.warm.opacity(0.055))
+                .frame(width: 460, height: 460)
+                .blur(radius: 110)
+                .offset(x: 340, y: 100)
+        }
+        .ignoresSafeArea()
+    }
 }
 
 struct OfficialGlassModifier<S: Shape>: ViewModifier {
@@ -35,12 +60,20 @@ struct OfficialGlassModifier<S: Shape>: ViewModifier {
         if #available(iOS 26.0, macOS 27.0, *) {
             let glass = interactive ? Glass.regular.interactive() : Glass.regular
             if let tint {
-                content.glassEffect(glass.tint(tint), in: shape)
+                content
+                    .background(Color.white.opacity(0.025), in: shape)
+                    .glassEffect(glass.tint(tint), in: shape)
+                    .overlay(shape.stroke(FocusClockTheme.hairline, lineWidth: 0.8))
             } else {
-                content.glassEffect(glass, in: shape)
+                content
+                    .background(Color.white.opacity(0.025), in: shape)
+                    .glassEffect(glass, in: shape)
+                    .overlay(shape.stroke(FocusClockTheme.hairline, lineWidth: 0.8))
             }
         } else {
-            content.background(.ultraThinMaterial, in: shape)
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(FocusClockTheme.hairline, lineWidth: 0.8))
         }
     }
 }
@@ -77,6 +110,21 @@ extension View {
         } else {
             buttonStyle(.borderless)
         }
+    }
+}
+
+struct FocusDismissButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 42, height: 42)
+        }
+        .focusGlassButton()
+        .accessibilityLabel(title)
     }
 }
 

@@ -284,8 +284,7 @@ struct QuoteStudioView: View {
             .navigationTitle(model.text.quoteStudio)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(model.text.done) { dismiss() }
-                        .focusGlassButton()
+                    FocusDismissButton(title: model.text.done) { dismiss() }
                 }
             }
         }

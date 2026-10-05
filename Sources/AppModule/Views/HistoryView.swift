@@ -186,8 +186,7 @@ private struct HistorySessionDetailView: View {
             .background(FocusClockTheme.pageGradient)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(model.text.done) { dismiss() }
-                        .focusGlassButton()
+                    FocusDismissButton(title: model.text.done) { dismiss() }
                 }
             }
         }

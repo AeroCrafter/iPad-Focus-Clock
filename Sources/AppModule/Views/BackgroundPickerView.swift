@@ -108,8 +108,7 @@ struct BackgroundPickerView: View {
             .navigationTitle(model.settings.language == .chinese ? "背景" : "Background")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(model.text.done) { dismiss() }
-                        .focusGlassButton()
+                    FocusDismissButton(title: model.text.done) { dismiss() }
                 }
             }
         }
