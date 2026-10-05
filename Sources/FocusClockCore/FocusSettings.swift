@@ -74,6 +74,25 @@ public enum LivePhotoPersistencePolicy {
     }
 }
 
+public enum LivePhotoPlaybackAction: Equatable, Sendable {
+    case start
+    case stop
+    case none
+}
+
+public enum LivePhotoPlaybackPolicy {
+    public static func action(
+        livePhotoChanged: Bool,
+        motionEnabled: Bool,
+        wasMotionEnabled: Bool
+    ) -> LivePhotoPlaybackAction {
+        if motionEnabled == false {
+            return wasMotionEnabled ? .stop : .none
+        }
+        return livePhotoChanged || wasMotionEnabled == false ? .start : .none
+    }
+}
+
 public struct FocusSettings: Codable, Equatable, Sendable {
     public var language: AppLanguage
     public var defaultDurationSeconds: Int

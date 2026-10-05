@@ -311,20 +311,68 @@ private struct LivePhotoSurface: UIViewRepresentable {
     let livePhoto: PHLivePhoto
     let motionEnabled: Bool
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> PHLivePhotoView {
         let view = PHLivePhotoView()
         view.livePhoto = livePhoto
         view.contentMode = .scaleAspectFill
         view.isMuted = true
+        view.delegate = context.coordinator
+        context.coordinator.livePhoto = livePhoto
+        context.coordinator.motionEnabled = motionEnabled
+        if motionEnabled {
+            view.startPlayback(with: .full)
+        }
         return view
     }
 
     func updateUIView(_ view: PHLivePhotoView, context: Context) {
-        view.livePhoto = livePhoto
-        if motionEnabled {
-            view.startPlayback(with: .hint)
-        } else {
+        let coordinator = context.coordinator
+        let changed = coordinator.livePhoto !== livePhoto
+        if changed {
+            view.livePhoto = livePhoto
+            coordinator.livePhoto = livePhoto
+        }
+
+        let action = LivePhotoPlaybackPolicy.action(
+            livePhotoChanged: changed,
+            motionEnabled: motionEnabled,
+            wasMotionEnabled: coordinator.motionEnabled
+        )
+        coordinator.motionEnabled = motionEnabled
+
+        switch action {
+        case .start:
+            view.startPlayback(with: .full)
+        case .stop:
             view.stopPlayback()
+        case .none:
+            break
+        }
+    }
+
+    static func dismantleUIView(_ view: PHLivePhotoView, coordinator: Coordinator) {
+        coordinator.motionEnabled = false
+        view.stopPlayback()
+        view.delegate = nil
+    }
+
+    final class Coordinator: NSObject, PHLivePhotoViewDelegate {
+        var livePhoto: PHLivePhoto?
+        var motionEnabled = false
+
+        func livePhotoView(
+            _ livePhotoView: PHLivePhotoView,
+            didEndPlaybackWith playbackStyle: PHLivePhotoViewPlaybackStyle
+        ) {
+            guard motionEnabled, playbackStyle == .full else { return }
+            DispatchQueue.main.async { [weak self, weak livePhotoView] in
+                guard let self, self.motionEnabled, let livePhotoView else { return }
+                livePhotoView.startPlayback(with: .full)
+            }
         }
     }
 }

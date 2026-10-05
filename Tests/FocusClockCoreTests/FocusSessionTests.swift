@@ -165,6 +165,30 @@ func livePhotoPersistenceRequiresRestorableAsset() {
     ))
 }
 
+@Test("live photo playback reacts only to meaningful state changes")
+func livePhotoPlaybackPolicyAvoidsTimerRestarts() {
+    #expect(LivePhotoPlaybackPolicy.action(
+        livePhotoChanged: true,
+        motionEnabled: true,
+        wasMotionEnabled: false
+    ) == .start)
+    #expect(LivePhotoPlaybackPolicy.action(
+        livePhotoChanged: false,
+        motionEnabled: true,
+        wasMotionEnabled: true
+    ) == .none)
+    #expect(LivePhotoPlaybackPolicy.action(
+        livePhotoChanged: false,
+        motionEnabled: false,
+        wasMotionEnabled: true
+    ) == .stop)
+    #expect(LivePhotoPlaybackPolicy.action(
+        livePhotoChanged: false,
+        motionEnabled: true,
+        wasMotionEnabled: false
+    ) == .start)
+}
+
 @Test("timer reaches completion exactly once")
 func timerCompletesAtZero() {
     var timer = FocusTimerEngine(duration: 120)
