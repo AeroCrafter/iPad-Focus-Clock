@@ -488,15 +488,15 @@ private struct AIInsightCard: View {
                 Text(stats.totalCount == 0 ? model.text.firstSessionInsight : model.aiSuggestionText)
                     .font(.title3.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
-                if stats.totalCount > 0 {
-                    Text(model.text.aiAvailability(model.aiAvailability))
-                        .font(.caption)
-                        .foregroundStyle(FocusClockTheme.faintText)
-                } else {
+                if stats.totalCount == 0 {
                     Text(model.text.firstSessionDetail)
                         .font(.subheadline)
                         .foregroundStyle(FocusClockTheme.secondaryText)
                 }
+                Text(model.text.aiAvailability(model.aiAvailability))
+                    .font(.caption)
+                    .foregroundStyle(FocusClockTheme.faintText)
+                    .accessibilityIdentifier("ai-availability")
                 Button {
                     Task { await model.generateAISuggestion() }
                 } label: {

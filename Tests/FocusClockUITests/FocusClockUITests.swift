@@ -474,6 +474,15 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["0% complete"].waitForExistence(timeout: 5))
     }
 
+    func testAnalysisAlwaysShowsAppleIntelligenceAvailability() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+        app.buttons["page-analysis"].tap()
+
+        XCTAssertTrue(app.staticTexts["ai-availability"].waitForExistence(timeout: 5))
+    }
+
     func testLanguagePreferenceUpdatesDashboard() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
