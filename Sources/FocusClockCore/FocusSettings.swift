@@ -74,6 +74,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
     public var defaultMode: FocusMode
     public var background: FocusBackground
     public var keepScreenAwake: Bool
+    public var completionSoundEnabled: Bool
     public var aiSuggestions: Bool
     public var motionEnabled: Bool
     public var customQuote: String?
@@ -88,6 +89,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         defaultMode: FocusMode = .fullLock,
         background: FocusBackground = .coast,
         keepScreenAwake: Bool = true,
+        completionSoundEnabled: Bool = true,
         aiSuggestions: Bool = true,
         motionEnabled: Bool = true,
         customQuote: String? = nil,
@@ -102,6 +104,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         self.defaultMode = defaultMode
         self.background = background
         self.keepScreenAwake = keepScreenAwake
+        self.completionSoundEnabled = completionSoundEnabled
         self.aiSuggestions = aiSuggestions
         self.motionEnabled = motionEnabled
         self.customQuote = customQuote
@@ -117,6 +120,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         case defaultMode
         case background
         case keepScreenAwake
+        case completionSoundEnabled
         case aiSuggestions
         case motionEnabled
         case customQuote
@@ -137,6 +141,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
             defaultMode: try container.decodeIfPresent(FocusMode.self, forKey: .defaultMode) ?? defaults.defaultMode,
             background: try container.decodeIfPresent(FocusBackground.self, forKey: .background) ?? defaults.background,
             keepScreenAwake: try container.decodeIfPresent(Bool.self, forKey: .keepScreenAwake) ?? defaults.keepScreenAwake,
+            completionSoundEnabled: try container.decodeIfPresent(Bool.self, forKey: .completionSoundEnabled) ?? defaults.completionSoundEnabled,
             aiSuggestions: try container.decodeIfPresent(Bool.self, forKey: .aiSuggestions) ?? defaults.aiSuggestions,
             motionEnabled: try container.decodeIfPresent(Bool.self, forKey: .motionEnabled) ?? defaults.motionEnabled,
             customQuote: try container.decodeIfPresent(String.self, forKey: .customQuote),
@@ -154,6 +159,7 @@ public struct FocusSettings: Codable, Equatable, Sendable {
         try container.encode(defaultMode, forKey: .defaultMode)
         try container.encode(background, forKey: .background)
         try container.encode(keepScreenAwake, forKey: .keepScreenAwake)
+        try container.encode(completionSoundEnabled, forKey: .completionSoundEnabled)
         try container.encode(aiSuggestions, forKey: .aiSuggestions)
         try container.encode(motionEnabled, forKey: .motionEnabled)
         try container.encodeIfPresent(customQuote, forKey: .customQuote)

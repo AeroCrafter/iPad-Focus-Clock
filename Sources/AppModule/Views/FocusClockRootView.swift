@@ -10,11 +10,22 @@ struct FocusClockRootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Group {
-            if model.isFocusing {
-                FocusSessionView()
-            } else {
-                DashboardShellView()
+        ZStack {
+            Group {
+                if model.isFocusing {
+                    FocusSessionView()
+                } else {
+                    DashboardShellView()
+                }
+            }
+
+            if let notice = model.completionNotice {
+                Color.black.opacity(0.68)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+
+                FocusCompletionDialog(notice: notice)
+                    .transition(.scale(scale: 0.94).combined(with: .opacity))
             }
         }
         .background(FocusClockTheme.background)
@@ -24,6 +35,7 @@ struct FocusClockRootView: View {
         .persistentSystemOverlays(model.isFocusing ? .hidden : .automatic)
 #endif
         .animation(.easeInOut(duration: 0.25), value: model.isFocusing)
+        .animation(.spring(response: 0.42, dampingFraction: 0.86), value: model.completionNotice?.id)
         .onAppear { updateIdleTimer() }
         .onChange(of: model.isFocusing) { _, _ in updateIdleTimer() }
         .onChange(of: model.settings.keepScreenAwake) { _, _ in updateIdleTimer() }
@@ -50,6 +62,89 @@ struct FocusClockRootView: View {
 #if os(iOS)
         UIApplication.shared.isIdleTimerDisabled = model.isFocusing && model.settings.keepScreenAwake
 #endif
+    }
+}
+
+private struct FocusCompletionDialog: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+    let notice: FocusClockAppModel.CompletionNotice
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Circle()
+                    .fill(FocusClockTheme.mint.opacity(0.08))
+                    .frame(width: 112, height: 112)
+                    .blur(radius: 8)
+
+                Circle()
+                    .stroke(FocusClockTheme.mint.opacity(0.20), lineWidth: 1)
+                    .frame(width: 88, height: 88)
+
+                Image(systemName: "checkmark")
+                    .font(.system(size: 32, weight: .semibold))
+                    .foregroundStyle(FocusClockTheme.mint)
+            }
+            .padding(.bottom, 22)
+
+            Text(model.settings.language == .chinese ? "专注完成" : "Focus complete")
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+
+            Text(model.settings.language == .chinese ? "做得很好，这次专注已经保存。" : "Well done. This focus session has been saved.")
+                .font(.system(size: 16, weight: .medium, design: .rounded))
+                .foregroundStyle(FocusClockTheme.secondaryText)
+                .multilineTextAlignment(.center)
+                .padding(.top, 9)
+
+            HStack(spacing: 10) {
+                Image(systemName: "timer")
+                    .foregroundStyle(FocusClockTheme.mint)
+                Text(durationText)
+                    .monospacedDigit()
+                Text(model.settings.language == .chinese ? "已完成" : "completed")
+                    .foregroundStyle(FocusClockTheme.secondaryText)
+            }
+            .font(.system(size: 14, weight: .semibold, design: .rounded))
+            .padding(.horizontal, 18)
+            .frame(minHeight: 42)
+            .focusGlass(in: Capsule(), tint: FocusClockTheme.mint.opacity(0.09))
+            .padding(.top, 22)
+
+            Button {
+                model.dismissCompletionNotice()
+            } label: {
+                Text(model.settings.language == .chinese ? "完成" : "Done")
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(Color.white, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("dismiss-completion")
+            .padding(.top, 28)
+        }
+        .padding(.horizontal, 34)
+        .padding(.vertical, 36)
+        .frame(maxWidth: 510)
+        .focusGlassCard(radius: 34, tint: FocusClockTheme.mint.opacity(0.06))
+        .shadow(color: .black.opacity(0.65), radius: 54, y: 28)
+        .padding(28)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("focus-completion-dialog")
+    }
+
+    private var durationText: String {
+        let totalSeconds = max(0, Int(notice.plannedDuration.rounded()))
+        if totalSeconds >= 3_600 {
+            return String(
+                format: "%02d:%02d:%02d",
+                totalSeconds / 3_600,
+                (totalSeconds % 3_600) / 60,
+                totalSeconds % 60
+            )
+        }
+        return String(format: "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
     }
 }
 

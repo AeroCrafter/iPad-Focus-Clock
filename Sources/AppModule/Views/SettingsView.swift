@@ -75,6 +75,15 @@ struct SettingsView: View {
                         get: { model.settings.keepScreenAwake },
                         set: { value in model.updateSettings { $0.keepScreenAwake = value } }
                     ))
+                    SettingsToggleRow(
+                        symbol: "bell.and.waves.left.and.right",
+                        title: model.settings.language == .chinese ? "结束提示音" : "Completion sound",
+                        identifier: "completion-sound-toggle",
+                        isOn: Binding(
+                            get: { model.settings.completionSoundEnabled },
+                            set: { value in model.updateSettings { $0.completionSoundEnabled = value } }
+                        )
+                    )
                 }
 
                 HStack(alignment: .top, spacing: 12) {
@@ -554,7 +563,15 @@ private struct SettingsValueRow<Control: View>: View {
 private struct SettingsToggleRow: View {
     let symbol: String
     let title: String
+    let identifier: String?
     @Binding var isOn: Bool
+
+    init(symbol: String, title: String, identifier: String? = nil, isOn: Binding<Bool>) {
+        self.symbol = symbol
+        self.title = title
+        self.identifier = identifier
+        _isOn = isOn
+    }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -566,6 +583,7 @@ private struct SettingsToggleRow: View {
             Toggle("", isOn: $isOn)
                 .labelsHidden()
                 .tint(FocusClockTheme.accent)
+                .accessibilityIdentifier(identifier ?? "settings-toggle-\(symbol)")
         }
         .frame(minHeight: 66)
     }

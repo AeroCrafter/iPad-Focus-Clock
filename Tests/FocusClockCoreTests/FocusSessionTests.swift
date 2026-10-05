@@ -210,6 +210,7 @@ func settingsStoreRoundTripsPreferences() throws {
         defaultMode: .quietMode,
         background: .sunrise,
         keepScreenAwake: false,
+        completionSoundEnabled: false,
         aiSuggestions: false,
         motionEnabled: false,
         customQuote: "专注来自一次安静的选择。",
@@ -223,6 +224,7 @@ func settingsStoreRoundTripsPreferences() throws {
     let loaded = try store.load()
     #expect(loaded == settings)
     #expect(loaded.defaultDurationSeconds == 5_461)
+    #expect(loaded.completionSoundEnabled == false)
     #expect(loaded.customQuoteSource == "Focus Clock editorial")
     #expect(loaded.customQuoteIsVerified)
 }
@@ -235,6 +237,7 @@ func settingsDecodingNormalizesDuration() throws {
 
     #expect(settings.defaultDurationMinutes == 180)
     #expect(settings.defaultDurationSeconds == 180 * 60)
+    #expect(settings.completionSoundEnabled)
 }
 
 @Test("settings store writes migrated duration seconds back to disk")

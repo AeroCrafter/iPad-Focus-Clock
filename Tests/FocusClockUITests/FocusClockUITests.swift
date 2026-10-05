@@ -143,6 +143,25 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Left app"].waitForExistence(timeout: 5))
     }
 
+    func testNaturalCompletionShowsCompletionDialog() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset", "--ui-test-short-session"]
+        app.launch()
+
+        app.buttons["mode-quietMode"].tap()
+        app.buttons["start-focus"].tap()
+
+        XCTAssertTrue(app.otherElements["focus-completion-dialog"].waitForExistence(timeout: 8))
+        attachScreenshot(named: "11-focus-complete")
+        let dismissButton = app.buttons["dismiss-completion"]
+        XCTAssertTrue(dismissButton.exists)
+        dismissButton.tap()
+
+        XCTAssertTrue(app.buttons["start-focus"].waitForExistence(timeout: 5))
+    }
+
     func testEndConfirmationDisablesUnderlyingExitButton() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
@@ -396,6 +415,27 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.buttons["language-picker"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["default-duration-picker"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["default-mode-picker"].waitForExistence(timeout: 5))
+    }
+
+    func testCompletionSoundCanBeDisabledInSettings() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+        app.buttons["page-settings"].tap()
+
+        let completionSound = app.switches["completion-sound-toggle"]
+        XCTAssertTrue(completionSound.waitForExistence(timeout: 5))
+        XCTAssertEqual(completionSound.value as? String, "1")
+        completionSound.tap()
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        app.buttons["page-settings"].tap()
+
+        let persistedCompletionSound = app.switches["completion-sound-toggle"]
+        XCTAssertTrue(persistedCompletionSound.waitForExistence(timeout: 5))
+        XCTAssertEqual(persistedCompletionSound.value as? String, "0")
     }
 
     func testAnalysisShowsNumericCompletionRate() {

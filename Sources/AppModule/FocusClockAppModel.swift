@@ -1,3 +1,4 @@
+import AVFoundation
 import Combine
 import Foundation
 import FocusClockCore
@@ -58,6 +59,12 @@ final class FocusClockAppModel: ObservableObject {
         let quote: String?
     }
 
+    struct CompletionNotice: Identifiable, Equatable {
+        let id = UUID()
+        let plannedDuration: TimeInterval
+        let endedAt: Date
+    }
+
     @Published var page: Page = .focus
     @Published var selectedDurationMinutes: Int
     @Published private(set) var selectedDurationRemainderSeconds = 0
@@ -68,6 +75,7 @@ final class FocusClockAppModel: ObservableObject {
     @Published private(set) var customBackgroundData: Data?
     @Published private(set) var customLivePhoto: PHLivePhoto?
     @Published private(set) var activeSession: ActiveSession?
+    @Published private(set) var completionNotice: CompletionNotice?
     @Published var showEndConfirmation = false
     @Published var showProtectionPreflight = false
     @Published var showProtectionGuide = false
@@ -86,6 +94,7 @@ final class FocusClockAppModel: ObservableObject {
     private let activeStore: ActiveFocusStore
     private var lifecycle = FocusSessionLifecycle()
     private var tickTask: Task<Void, Never>?
+    private let completionFeedbackPlayer = CompletionFeedbackPlayer()
     private var appRequestedGuidedAccess = false
     private var skipGuidedAccessForCurrentSession = false
 
@@ -114,6 +123,10 @@ final class FocusClockAppModel: ObservableObject {
         selectedDurationMinutes = loadedSettings.defaultDurationMinutes
         selectedDurationRemainderSeconds = loadedSettings.defaultDurationSeconds % 60
         selectedMode = loadedSettings.defaultMode
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-short-session") {
+            selectedDurationMinutes = 0
+            selectedDurationRemainderSeconds = 2
+        }
         let loadedSessions = (try? sessionStore.load()) ?? []
         sessions = loadedSessions
         customBackgroundData = try? Data(contentsOf: FocusClockAppModel.defaultURL("background.jpg"))
@@ -215,7 +228,7 @@ final class FocusClockAppModel: ObservableObject {
     }
 
     func startFocus() {
-        guard activeSession == nil else { return }
+        guard activeSession == nil, completionNotice == nil else { return }
         if FocusProtectionPolicy.needsUserAction(
             for: selectedMode,
             state: FocusProtectionPolicy.state(
@@ -341,6 +354,10 @@ final class FocusClockAppModel: ObservableObject {
             isFocusing: isFocusing
         ) else { return }
         finish(status: .interrupted, interruptionReason: reason)
+    }
+
+    func dismissCompletionNotice() {
+        completionNotice = nil
     }
 
     func updateSettings(_ update: (inout FocusSettings) -> Void) {
@@ -575,6 +592,15 @@ final class FocusClockAppModel: ObservableObject {
         now = endedAt
         releaseGuidedAccessIfNeeded()
         skipGuidedAccessForCurrentSession = false
+        if status == .completed {
+            completionNotice = CompletionNotice(
+                plannedDuration: session.plannedDuration,
+                endedAt: session.endedAt
+            )
+            if settings.completionSoundEnabled {
+                completionFeedbackPlayer.play()
+            }
+        }
     }
 
     private static func defaultURL(_ filename: String) -> URL {
@@ -674,6 +700,10 @@ final class FocusClockAppModel: ObservableObject {
             if let session = lifecycle.finish(at: restoredAt, status: .completed) {
                 sessions.append(session)
                 try? sessionStore.save(sessions)
+                completionNotice = CompletionNotice(
+                    plannedDuration: session.plannedDuration,
+                    endedAt: session.endedAt
+                )
             }
             try? activeStore.clear()
             now = restoredAt
@@ -695,6 +725,81 @@ final class FocusClockAppModel: ObservableObject {
         startTicking()
         if skipGuidedAccessForCurrentSession == false {
             requestGuidedAccessIfNeeded()
+        }
+    }
+}
+
+@MainActor
+private final class CompletionFeedbackPlayer {
+    private var player: AVAudioPlayer?
+
+    func play() {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+
+        do {
+            let audioSession = AVAudioSession.sharedInstance()
+            try audioSession.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            try audioSession.setActive(true)
+
+            let player = try AVAudioPlayer(data: Self.chimeData)
+            player.volume = 0.72
+            player.prepareToPlay()
+            player.play()
+            self.player = player
+        } catch {
+            player = nil
+        }
+    }
+
+    private static let chimeData: Data = {
+        let sampleRate: UInt32 = 44_100
+        let duration = 0.9
+        let frameCount = Int(Double(sampleRate) * duration)
+        let bytesPerSample: UInt16 = 2
+        let dataSize = UInt32(frameCount) * UInt32(bytesPerSample)
+
+        var data = Data()
+        data.append(contentsOf: "RIFF".utf8)
+        append(UInt32(36) + dataSize, to: &data)
+        data.append(contentsOf: "WAVE".utf8)
+        data.append(contentsOf: "fmt ".utf8)
+        append(UInt32(16), to: &data)
+        append(UInt16(1), to: &data)
+        append(UInt16(1), to: &data)
+        append(sampleRate, to: &data)
+        append(sampleRate * UInt32(bytesPerSample), to: &data)
+        append(bytesPerSample, to: &data)
+        append(UInt16(16), to: &data)
+        data.append(contentsOf: "data".utf8)
+        append(dataSize, to: &data)
+
+        for frame in 0..<frameCount {
+            let time = Double(frame) / Double(sampleRate)
+            let first = tone(time: time, start: 0, duration: 0.44, frequency: 659.25)
+            let second = tone(time: time, start: 0.25, duration: 0.62, frequency: 987.77)
+            let sample = max(-1, min(1, first + second))
+            append(Int16(sample * Double(Int16.max)), to: &data)
+        }
+        return data
+    }()
+
+    private static func tone(
+        time: Double,
+        start: Double,
+        duration: Double,
+        frequency: Double
+    ) -> Double {
+        let localTime = time - start
+        guard localTime >= 0, localTime <= duration else { return 0 }
+        let attack = min(1, localTime / 0.025)
+        let release = pow(max(0, 1 - localTime / duration), 2.2)
+        return sin(2 * .pi * frequency * localTime) * attack * release * 0.16
+    }
+
+    private static func append<T: FixedWidthInteger>(_ value: T, to data: inout Data) {
+        var littleEndian = value.littleEndian
+        withUnsafeBytes(of: &littleEndian) { bytes in
+            data.append(contentsOf: bytes)
         }
     }
 }
