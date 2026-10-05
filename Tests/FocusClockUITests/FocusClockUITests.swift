@@ -465,6 +465,19 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertFalse(app.buttons["open-ipad-settings"].exists)
     }
 
+    func testProtectionGuideUsesCompactGroupedLayout() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["page-settings"].tap()
+        app.buttons["system-protection"].tap()
+
+        XCTAssertTrue(app.otherElements["protection-status-summary"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["protection-setup-steps"].exists)
+        XCTAssertTrue(app.staticTexts["protection-system-note"].exists)
+    }
+
     func testProtectionGuideIsReachable() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
