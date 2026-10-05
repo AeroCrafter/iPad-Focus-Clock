@@ -173,39 +173,88 @@ private struct SystemProtectionCard: View {
 
     var body: some View {
         Button(action: onOpen) {
-            HStack(spacing: 14) {
-                Image(systemName: guidedAccessEnabled ? "checkmark.shield.fill" : "shield.lefthalf.filled")
-                    .font(.title2)
-                    .foregroundStyle(guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.accent)
-                    .frame(width: 30)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(model.text.systemProtection)
-                        .font(.body.weight(.semibold))
-                    Text(statusText)
-                        .font(.caption)
+            VStack(alignment: .leading, spacing: 15) {
+                HStack(spacing: 14) {
+                    Image(systemName: guidedAccessEnabled ? "checkmark.shield.fill" : "shield.lefthalf.filled")
+                        .font(.title2)
+                        .foregroundStyle(guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.accent)
+                        .frame(width: 30)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.text.systemProtection)
+                            .font(.body.weight(.semibold))
+                        Text(statusText)
+                            .font(.caption)
+                            .foregroundStyle(FocusClockTheme.secondaryText)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
                         .foregroundStyle(FocusClockTheme.secondaryText)
                 }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(FocusClockTheme.secondaryText)
+
+                HStack(spacing: 10) {
+                    ProtectionStatusPill(
+                        title: model.text.guidedAccess,
+                        enabled: guidedAccessEnabled
+                    )
+                    ProtectionStatusPill(
+                        title: model.text.systemFocus,
+                        enabled: systemFocusEnabled
+                    )
+                }
             }
             .padding(18)
         }
-        .focusGlassButton()
+        .buttonStyle(.plain)
+        .focusGlassCard(radius: 22, interactive: true)
         .accessibilityIdentifier("system-protection")
     }
 
     private var statusText: String {
         if guidedAccessEnabled && systemFocusEnabled {
-            return model.settings.language == .chinese ? "引导式访问和系统 Focus 均已开启" : "Guided Access and system Focus are on"
+            return model.settings.language == .chinese ? "退出限制和通知静默均已生效" : "Exit protection and notification silence are active"
         }
         if guidedAccessEnabled {
-            return model.settings.language == .chinese ? "引导式访问已开启，通知静默仍需系统 Focus" : "Guided Access is on; system Focus still controls notifications"
+            return model.settings.language == .chinese ? "退出限制已生效；通知由系统 Focus 控制" : "Exit protection is active; System Focus controls notifications"
         }
         if systemFocusEnabled {
-            return model.settings.language == .chinese ? "系统 Focus 已开启，建议再开启引导式访问" : "System Focus is on; Guided Access is recommended"
+            return model.settings.language == .chinese ? "通知已静默；启动 Full Lock 时将请求退出限制" : "Notifications are silenced; Full Lock will request exit protection"
         }
-        return model.settings.language == .chinese ? "点按查看如何防止退出 App 并静默通知" : "Learn how to prevent leaving the app and silence notifications"
+        return model.settings.language == .chinese ? "启动 Full Lock 时将请求系统保护" : "Full Lock will request system protection when it starts"
+    }
+}
+
+private struct ProtectionStatusPill: View {
+    @EnvironmentObject private var model: FocusClockAppModel
+    let title: String
+    let enabled: Bool
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(enabled ? FocusClockTheme.mint : Color.white.opacity(0.28))
+                .frame(width: 6, height: 6)
+            Text(title)
+                .lineLimit(1)
+            Text(enabled ? enabledText : inactiveText)
+                .foregroundStyle(enabled ? FocusClockTheme.mint : FocusClockTheme.secondaryText)
+                .lineLimit(1)
+        }
+        .font(.caption.weight(.medium))
+        .padding(.horizontal, 11)
+        .frame(minHeight: 32)
+        .background(Color.white.opacity(0.035), in: Capsule())
+        .overlay {
+            Capsule().stroke(Color.white.opacity(enabled ? 0.13 : 0.07), lineWidth: 0.8)
+        }
+    }
+
+    private var enabledText: String {
+        model.settings.language == .chinese ? "已开启" : "On"
+    }
+
+    private var inactiveText: String {
+        model.settings.language == .chinese ? "未检测" : "Not detected"
     }
 }
 
@@ -213,68 +262,141 @@ struct FocusProtectionGuideView: View {
     @EnvironmentObject private var model: FocusClockAppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var copiedPath = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    GuideStatusRow(
-                        title: model.text.guidedAccess,
-                        detail: model.guidedAccessEnabled ? model.text.enabled : model.text.notEnabled,
-                        tint: model.guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
-                        symbol: model.guidedAccessEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
-                    )
-                    GuideStatusRow(
-                        title: model.text.systemFocus,
-                        detail: model.systemFocusEnabled ? model.text.enabled : model.text.notEnabled,
-                        tint: model.systemFocusEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
-                        symbol: model.systemFocusEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
-                    )
+        ZStack {
+            FocusPageBackground()
 
-                    GuideStep(number: "1", title: model.text.openIPadSettings, detail: model.text.guidedAccessStep)
-                    GuideStep(number: "2", title: model.text.turnOnGuidedAccess, detail: model.text.guidedAccessPasscode)
-                    GuideStep(number: "3", title: model.text.startGuidedAccess, detail: model.text.guidedAccessShortcut)
+            VStack(spacing: 0) {
+                guideHeader
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label(model.text.systemFocus, systemImage: "moon.fill")
-                            .font(.headline)
-                        Text(model.text.systemFocusGuide)
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Text(guideSummary)
                             .font(.subheadline)
                             .foregroundStyle(FocusClockTheme.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(20)
-                    .focusGlassCard(radius: 22)
 
-                    Button {
+                        HStack(spacing: 12) {
+                            GuideStatusRow(
+                                title: model.text.guidedAccess,
+                                detail: model.guidedAccessEnabled ? activeText : notDetectedText,
+                                tint: model.guidedAccessEnabled ? FocusClockTheme.mint : FocusClockTheme.coral,
+                                symbol: model.guidedAccessEnabled ? "checkmark.shield.fill" : "shield.slash"
+                            )
+                            .accessibilityIdentifier("protection-status-guided-access")
+
+                            GuideStatusRow(
+                                title: model.text.systemFocus,
+                                detail: model.systemFocusEnabled ? activeText : notDetectedText,
+                                tint: model.systemFocusEnabled ? FocusClockTheme.mint : FocusClockTheme.accent,
+                                symbol: model.systemFocusEnabled ? "moon.fill" : "moon"
+                            )
+                            .accessibilityIdentifier("protection-status-system-focus")
+                        }
+
+                        VStack(spacing: 10) {
+                            GuideStep(number: "1", title: model.text.openIPadSettings, detail: model.text.guidedAccessStep)
+                            GuideStep(number: "2", title: model.text.turnOnGuidedAccess, detail: model.text.guidedAccessPasscode)
+                            GuideStep(number: "3", title: model.text.startGuidedAccess, detail: model.text.guidedAccessShortcut)
+                        }
+
+                        HStack(spacing: 12) {
+                            Button {
 #if os(iOS)
-                        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-                        UIApplication.shared.open(url)
+                                UIPasteboard.general.string = settingsPath
 #endif
-                    } label: {
-                        Label(model.text.openIPadSettings, systemImage: "gearshape")
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                                copiedPath = true
+                            } label: {
+                                Label(
+                                    copiedPath ? copiedText : copyPathText,
+                                    systemImage: copiedPath ? "checkmark" : "doc.on.doc"
+                                )
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 54)
+                            }
+                            .buttonStyle(.plain)
+                            .focusGlass(in: Capsule(), interactive: true, tint: FocusClockTheme.accent.opacity(0.16))
+                            .accessibilityIdentifier("copy-guided-access-path")
+
+                            Button {
+                                model.refreshProtectionStatus()
+                            } label: {
+                                Label(refreshText, systemImage: "arrow.clockwise")
+                                    .font(.headline)
+                                    .frame(maxWidth: .infinity, minHeight: 54)
+                            }
+                            .buttonStyle(.plain)
+                            .focusGlass(in: Capsule(), interactive: true)
+                            .accessibilityIdentifier("refresh-protection-status")
+                        }
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label(systemControlTitle, systemImage: "hand.raised.fill")
+                                .font(.headline)
+                            Text(systemControlDetail)
+                                .font(.subheadline)
+                                .foregroundStyle(FocusClockTheme.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(20)
+                        .focusGlassCard(radius: 22, tint: FocusClockTheme.accent.opacity(0.08))
                     }
-                    .focusGlassButton()
-                    .accessibilityIdentifier("open-ipad-settings")
-                }
-                .padding(28)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("protection-guide")
-            }
-            .background(FocusClockTheme.pageGradient)
-            .navigationTitle(model.text.systemProtection)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    FocusDismissButton(title: model.text.systemProtectionDone) { dismiss() }
+                    .padding(.horizontal, 28)
+                    .padding(.bottom, 28)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("protection-guide")
                 }
             }
-            .onAppear { model.refreshProtectionStatus() }
-            .onChange(of: scenePhase) { _, phase in
-                guard phase == .active else { return }
-                model.refreshProtectionStatus()
+            .frame(maxWidth: 980)
+        }
+        .onAppear { model.refreshProtectionStatus() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            model.refreshProtectionStatus()
+        }
+    }
+
+    private var guideHeader: some View {
+        ZStack {
+            Text(model.text.systemProtection)
+                .font(.system(size: 30, weight: .semibold, design: .rounded))
+
+            HStack {
+                FocusDismissButton(title: model.text.systemProtectionDone) {
+                    dismiss()
+                }
+                Spacer()
             }
         }
+        .padding(.horizontal, 28)
+        .padding(.top, 24)
+        .padding(.bottom, 20)
+    }
+
+    private var settingsPath: String {
+        model.settings.language == .chinese
+            ? "设置 > 辅助功能 > 引导式访问"
+            : "Settings > Accessibility > Guided Access"
+    }
+
+    private var guideSummary: String {
+        model.settings.language == .chinese
+            ? "Full Lock 会在专注开始时请求 iPadOS 引导式访问，防止误退出 App；通知静默仍由系统 Focus 控制。"
+            : "Full Lock asks iPadOS for Guided Access when focus begins to prevent accidental exits. Notification silence remains controlled by System Focus."
+    }
+
+    private var activeText: String { model.settings.language == .chinese ? "当前已生效" : "Active now" }
+    private var notDetectedText: String { model.settings.language == .chinese ? "当前未检测到" : "Not detected" }
+    private var copyPathText: String { model.settings.language == .chinese ? "复制设置路径" : "Copy Settings path" }
+    private var copiedText: String { model.settings.language == .chinese ? "已复制" : "Copied" }
+    private var refreshText: String { model.settings.language == .chinese ? "刷新状态" : "Refresh status" }
+    private var systemControlTitle: String { model.settings.language == .chinese ? "由 iPadOS 最终控制" : "iPadOS remains in control" }
+    private var systemControlDetail: String {
+        model.settings.language == .chinese
+            ? "App 可以请求开始和结束引导式访问，但不能替你更改系统 Focus。若状态未更新，返回 App 后点“刷新状态”。"
+            : "The app can request Guided Access to start and end, but it cannot change System Focus for you. Return here and refresh if the status has not updated."
     }
 }
 
@@ -286,7 +408,9 @@ private struct GuideStatusRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(tint)
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(tint)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(FocusClockTheme.secondaryText)
@@ -294,7 +418,8 @@ private struct GuideStatusRow: View {
             Spacer()
         }
         .padding(20)
-        .focusGlassCard(radius: 22)
+        .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+        .focusGlassCard(radius: 22, tint: tint.opacity(0.08))
     }
 }
 
@@ -314,7 +439,8 @@ private struct GuideStep: View {
                 Text(detail).font(.subheadline).foregroundStyle(FocusClockTheme.secondaryText)
             }
         }
-        .padding(18)
+        .padding(.horizontal, 18)
+        .frame(minHeight: 74)
         .focusGlassCard(radius: 20)
     }
 }

@@ -14,11 +14,15 @@ struct FocusHomeView: View {
 
                     VStack(spacing: 0) {
                         MinimalFlipClock(
-                            totalSeconds: model.selectedDurationMinutes * 60,
+                            totalSeconds: model.selectedDurationTotalSeconds,
                             labels: model.settings.language == .chinese
                                 ? ["小时", "分钟", "秒"]
                                 : ["HOUR", "MIN", "SEC"],
-                            spacing: compact ? 9 : 18
+                            spacing: compact ? 9 : 18,
+                            onAdjust: { index, delta in
+                                let components: [FocusClockAppModel.DurationComponent] = [.hour, .minute, .second]
+                                model.adjustSelectedDuration(components[index], by: delta)
+                            }
                         )
                     }
                     .frame(maxWidth: compact ? 760 : 1040)
@@ -36,6 +40,7 @@ struct FocusHomeView: View {
                 .padding(.horizontal, compact ? 16 : 34)
                 .padding(.vertical, compact ? 20 : 24)
             }
+            .scrollDisabled(!compact)
         }
         .sheet(isPresented: Binding(
             get: { model.showProtectionPreflight },
@@ -43,7 +48,7 @@ struct FocusHomeView: View {
         )) {
             ProtectionPreflightView()
                 .environmentObject(model)
-                .presentationDetents([.height(360)])
+                .presentationDetents([.height(440)])
         }
         .sheet(isPresented: Binding(
             get: { model.showProtectionGuide },
@@ -137,12 +142,25 @@ private struct FocusSetupControls: View {
     private var sessionSummary: some View {
         HStack(spacing: 8) {
             Image(systemName: "circle.lefthalf.filled")
-            Text("\(model.text.minuteValue(model.selectedDurationMinutes)) · \(model.selectedBackgroundTitle)")
+            Text("\(durationText) · \(model.selectedBackgroundTitle)")
                 .accessibilityIdentifier("selected-duration")
         }
         .font(.footnote.weight(.medium))
         .foregroundStyle(FocusClockTheme.secondaryText)
         .accessibilityElement(children: .combine)
+    }
+
+    private var durationText: String {
+        let seconds = model.selectedDurationTotalSeconds
+        if seconds.isMultiple(of: 60), seconds < 3_600 {
+            return model.text.minuteValue(seconds / 60)
+        }
+        return String(
+            format: "%02d:%02d:%02d",
+            seconds / 3_600,
+            (seconds % 3_600) / 60,
+            seconds % 60
+        )
     }
 
     private var startButton: some View {
@@ -178,7 +196,7 @@ private struct DurationPicker: View {
             Menu {
                 ForEach(FocusDurationPolicy.options, id: \.self) { duration in
                     Button(model.text.minuteValue(duration)) {
-                        model.updateSettings { $0.defaultDurationMinutes = duration }
+                        model.selectDuration(minutes: duration)
                     }
                 }
             } label: {
@@ -210,7 +228,7 @@ private struct DurationPicker: View {
 
     private func durationButton(_ duration: Int) -> some View {
         Button {
-            model.updateSettings { $0.defaultDurationMinutes = duration }
+            model.selectDuration(minutes: duration)
         } label: {
             Text("\(duration)")
                 .font(.subheadline.weight(.semibold))
@@ -305,10 +323,23 @@ private struct ProtectionPreflightView: View {
     @EnvironmentObject private var model: FocusClockAppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Label(model.text.protectionPreflightTitle, systemImage: "shield.lefthalf.filled")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                Label(model.text.protectionPreflightTitle, systemImage: "shield.lefthalf.filled")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.white)
+                Spacer()
+                Button {
+                    model.showProtectionPreflight = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.subheadline.weight(.bold))
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(.plain)
+                .focusGlass(in: Circle(), interactive: true)
+                .accessibilityLabel(model.text.cancel)
+            }
 
             Text(model.text.protectionPreflightDetail)
                 .font(.body)
@@ -316,13 +347,30 @@ private struct ProtectionPreflightView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Button {
+                model.startProtectedFocus()
+            } label: {
+                HStack {
+                    Image(systemName: "lock.shield.fill")
+                    Text(model.settings.language == .chinese ? "开始并请求完全锁定" : "Start & request Full Lock")
+                    Spacer()
+                    Image(systemName: "arrow.right")
+                }
+                .font(.headline)
+                .foregroundStyle(.black)
+                .padding(.horizontal, 20)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Color.white.opacity(0.94), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("start-protected-focus")
+
+            Button {
                 model.openProtectionGuide()
             } label: {
                 Label(model.text.openProtectionGuide, systemImage: "gearshape")
-                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .frame(maxWidth: .infinity, minHeight: 48)
             }
-            .focusGlassButton(prominent: true)
-            .tint(Color.white.opacity(0.86))
+            .focusGlassButton()
             .accessibilityIdentifier("open-protection-guide")
 
             Button {
@@ -333,16 +381,8 @@ private struct ProtectionPreflightView: View {
             }
             .focusGlassButton()
             .accessibilityIdentifier("continue-in-app")
-
-            Button(model.text.cancel) {
-                model.showProtectionPreflight = false
-            }
-            .frame(maxWidth: .infinity, minHeight: 36)
-            .focusGlassButton()
-            .foregroundStyle(FocusClockTheme.secondaryText)
-            .accessibilityIdentifier("cancel-protection-preflight")
         }
-        .padding(26)
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(FocusClockTheme.pageGradient)
         .accessibilityElement(children: .contain)

@@ -12,6 +12,59 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.buttons["start-focus"].exists)
     }
 
+    func testClockUnitsAdjustByOneWithVerticalSwipes() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        let hour = app.descendants(matching: .any)["clock-unit-hour"]
+        let minute = app.descendants(matching: .any)["clock-unit-minute"]
+        let second = app.descendants(matching: .any)["clock-unit-second"]
+        XCTAssertTrue(hour.waitForExistence(timeout: 5))
+        XCTAssertTrue(minute.exists)
+        XCTAssertTrue(second.exists)
+
+        minute.swipeUp()
+        XCTAssertTrue(waitForValue("51", element: minute))
+        second.swipeUp()
+        XCTAssertTrue(waitForValue("01", element: second))
+        hour.swipeUp()
+        XCTAssertTrue(waitForValue("01", element: hour))
+    }
+
+    func testHorizontalSwipesNavigateDashboardPages() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.swipeLeft()
+        XCTAssertTrue(app.staticTexts["History"].waitForExistence(timeout: 5))
+        app.swipeLeft()
+        XCTAssertTrue(app.staticTexts["Analysis"].waitForExistence(timeout: 5))
+        app.swipeRight()
+        XCTAssertTrue(app.staticTexts["History"].waitForExistence(timeout: 5))
+    }
+
+    func testFullLockPreflightCanRequestRealProtection() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-reset"]
+        app.launch()
+
+        app.buttons["start-focus"].tap()
+
+        let protectedStart = app.buttons["start-protected-focus"]
+        XCTAssertTrue(protectedStart.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["open-protection-guide"].exists)
+        XCTAssertTrue(app.buttons["continue-in-app"].exists)
+
+        protectedStart.tap()
+        XCTAssertTrue(app.buttons["end-focus"].waitForExistence(timeout: 5))
+    }
+
     func testPortraitUsesCompactNavigation() {
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .landscapeLeft }
@@ -387,7 +440,7 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5))
     }
 
-    func testProtectionGuideOffersSettingsLink() {
+    func testProtectionGuideOffersActionableSetup() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-reset"]
         app.launch()
@@ -397,7 +450,10 @@ final class FocusClockUITests: XCTestCase {
         XCTAssertTrue(protection.waitForExistence(timeout: 5))
         protection.tap()
 
-        XCTAssertTrue(app.buttons["open-ipad-settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["copy-guided-access-path"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["refresh-protection-status"].exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "Done").count, 1)
+        XCTAssertFalse(app.buttons["open-ipad-settings"].exists)
     }
 
     func testProtectionGuideIsReachable() {
@@ -473,6 +529,11 @@ final class FocusClockUITests: XCTestCase {
         app.buttons["page-settings"].tap()
         attachScreenshot(named: "04-settings")
 
+        app.buttons["system-protection"].tap()
+        XCTAssertTrue(app.otherElements["protection-guide"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "07-protection-guide")
+        app.buttons["Done"].tap()
+
         app.buttons["quote-studio"].tap()
         XCTAssertTrue(app.staticTexts["Focus Clock editorial"].waitForExistence(timeout: 5))
         attachScreenshot(named: "05-quote-studio")
@@ -480,10 +541,6 @@ final class FocusClockUITests: XCTestCase {
 
         app.buttons["background-picker"].tap()
         attachScreenshot(named: "06-background-picker")
-        app.buttons["Done"].tap()
-
-        app.buttons["system-protection"].tap()
-        attachScreenshot(named: "07-protection-guide")
         app.buttons["Done"].tap()
 
         app.buttons["page-focus"].tap()
@@ -512,5 +569,11 @@ final class FocusClockUITests: XCTestCase {
         if continueButton.waitForExistence(timeout: 2) {
             continueButton.tap()
         }
+    }
+
+    private func waitForValue(_ value: String, element: XCUIElement) -> Bool {
+        let predicate = NSPredicate(format: "value == %@", value)
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        return XCTWaiter.wait(for: [expectation], timeout: 2) == .completed
     }
 }

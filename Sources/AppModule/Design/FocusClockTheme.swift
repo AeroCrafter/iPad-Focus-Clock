@@ -48,6 +48,7 @@ struct MinimalFlipClock: View {
     let totalSeconds: Int
     var labels: [String] = ["HOUR", "MIN", "SEC"]
     var spacing: CGFloat = 18
+    var onAdjust: ((Int, Int) -> Void)? = nil
 
     private var values: [String] {
         let seconds = max(0, totalSeconds)
@@ -61,17 +62,25 @@ struct MinimalFlipClock: View {
     var body: some View {
         HStack(alignment: .top, spacing: spacing) {
             ForEach(values.indices, id: \.self) { index in
-                FlipClockUnit(value: values[index], label: labels[index])
+                FlipClockUnit(
+                    value: values[index],
+                    label: labels[index],
+                    identifier: ["hour", "minute", "second"][index],
+                    onAdjust: onAdjust.map { callback in
+                        { delta in callback(index, delta) }
+                    }
+                )
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(values.joined(separator: ":"))
+        .accessibilityElement(children: .contain)
     }
 }
 
 private struct FlipClockUnit: View {
     let value: String
     let label: String
+    let identifier: String
+    let onAdjust: ((Int) -> Void)?
 
     var body: some View {
         VStack(spacing: 13) {
@@ -95,6 +104,20 @@ private struct FlipClockUnit: View {
                     .minimumScaleFactor(0.36)
                     .foregroundStyle(Color.white.opacity(0.96))
                     .padding(.horizontal, 12)
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.18), value: value)
+
+                if onAdjust != nil {
+                    VStack(spacing: 7) {
+                        Image(systemName: "chevron.up")
+                        Image(systemName: "chevron.down")
+                    }
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.22))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.trailing, 12)
+                    .accessibilityHidden(true)
+                }
 
                 Rectangle()
                     .fill(Color.black.opacity(0.88))
@@ -118,6 +141,35 @@ private struct FlipClockUnit: View {
                 .foregroundStyle(FocusClockTheme.faintText)
         }
         .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 18)
+                .onEnded { gesture in
+                    guard abs(gesture.translation.height) > abs(gesture.translation.width),
+                          abs(gesture.translation.height) > 24 else { return }
+                    adjust(by: gesture.translation.height < 0 ? 1 : -1)
+                }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("clock-unit-\(identifier)")
+        .accessibilityValue(value)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment:
+                adjust(by: 1)
+            case .decrement:
+                adjust(by: -1)
+            @unknown default:
+                break
+            }
+        }
+    }
+
+    private func adjust(by delta: Int) {
+        guard let onAdjust else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        onAdjust(delta)
     }
 }
 
@@ -194,8 +246,10 @@ struct FocusDismissButton: View {
                 .font(.system(size: 15, weight: .semibold))
                 .frame(width: 42, height: 42)
         }
-        .focusGlassButton()
+        .buttonStyle(.plain)
+        .focusGlass(in: Circle(), interactive: true)
         .accessibilityLabel(title)
+        .accessibilityIdentifier(title)
     }
 }
 

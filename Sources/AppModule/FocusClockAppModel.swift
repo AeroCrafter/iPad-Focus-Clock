@@ -7,6 +7,20 @@ import UIKit
 
 @MainActor
 final class FocusClockAppModel: ObservableObject {
+    enum DurationComponent {
+        case hour
+        case minute
+        case second
+
+        var stepSeconds: Int {
+            switch self {
+            case .hour: 3_600
+            case .minute: 60
+            case .second: 1
+            }
+        }
+    }
+
     enum Page: String, CaseIterable, Identifiable {
         case focus
         case history
@@ -46,6 +60,7 @@ final class FocusClockAppModel: ObservableObject {
 
     @Published var page: Page = .focus
     @Published var selectedDurationMinutes: Int
+    @Published private(set) var selectedDurationRemainderSeconds = 0
     @Published var selectedMode: FocusMode
     @Published var settings: FocusSettings
     @Published private(set) var sessions: [FocusSession]
@@ -124,6 +139,10 @@ final class FocusClockAppModel: ObservableObject {
     var text: AppText { AppText(language: settings.language) }
 
     var isFocusing: Bool { activeSession != nil }
+
+    var selectedDurationTotalSeconds: Int {
+        selectedDurationMinutes * 60 + selectedDurationRemainderSeconds
+    }
 
     var remainingSeconds: Int {
         guard let activeSession else { return 0 }
@@ -217,6 +236,12 @@ final class FocusClockAppModel: ObservableObject {
         beginFocus()
     }
 
+    func startProtectedFocus() {
+        showProtectionPreflight = false
+        skipGuidedAccessForCurrentSession = false
+        beginFocus()
+    }
+
     func openProtectionGuide() {
         showProtectionPreflight = false
         showProtectionGuide = true
@@ -225,7 +250,7 @@ final class FocusClockAppModel: ObservableObject {
     private func beginFocus() {
         guard activeSession == nil else { return }
         let startedAt = Date()
-        let duration = TimeInterval(selectedDurationMinutes * 60)
+        let duration = TimeInterval(selectedDurationTotalSeconds)
         guard lifecycle.start(
             at: startedAt,
             plannedDuration: duration,
@@ -273,8 +298,12 @@ final class FocusClockAppModel: ObservableObject {
 
     func updateSettings(_ update: (inout FocusSettings) -> Void) {
         let previousLanguage = settings.language
+        let previousDuration = settings.defaultDurationMinutes
         update(&settings)
-        selectedDurationMinutes = settings.defaultDurationMinutes
+        if settings.defaultDurationMinutes != previousDuration {
+            selectedDurationMinutes = settings.defaultDurationMinutes
+            selectedDurationRemainderSeconds = 0
+        }
         selectedMode = settings.defaultMode
         quoteText = settings.customQuote
             ?? QuoteLibrary.suggestion(for: settings.language)?.text
@@ -296,6 +325,7 @@ final class FocusClockAppModel: ObservableObject {
         let resetPlan = FocusSettingsResetPlan()
         settings = resetPlan.settings
         selectedDurationMinutes = settings.defaultDurationMinutes
+        selectedDurationRemainderSeconds = 0
         selectedMode = settings.defaultMode
         quoteText = QuoteLibrary.suggestion(for: settings.language)?.text ?? "The quiet mind sees the next step."
         aiSuggestionText = FocusClockIntelligence.fallbackSuggestion(
@@ -308,6 +338,29 @@ final class FocusClockAppModel: ObservableObject {
             try? FileManager.default.removeItem(at: FocusClockAppModel.defaultURL("background.jpg"))
         }
         saveSettings()
+    }
+
+    func selectDuration(minutes: Int) {
+        let normalized = FocusDurationPolicy.normalized(minutes)
+        settings.defaultDurationMinutes = normalized
+        selectedDurationMinutes = normalized
+        selectedDurationRemainderSeconds = 0
+        saveSettings()
+    }
+
+    func adjustSelectedDuration(_ component: DurationComponent, by delta: Int) {
+        let maximum = 23 * 3_600 + 59 * 60 + 59
+        let adjusted = selectedDurationTotalSeconds + component.stepSeconds * delta
+        let clamped = min(max(adjusted, 1), maximum)
+        selectedDurationMinutes = clamped / 60
+        selectedDurationRemainderSeconds = clamped % 60
+    }
+
+    func navigatePage(by delta: Int) {
+        let pages = Page.allCases
+        guard let index = pages.firstIndex(of: page) else { return }
+        let destination = min(max(index + delta, pages.startIndex), pages.index(before: pages.endIndex))
+        page = pages[destination]
     }
 
     func refreshQuote() {

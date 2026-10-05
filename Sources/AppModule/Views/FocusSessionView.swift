@@ -95,12 +95,9 @@ struct FocusSessionView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .frame(width: 44, height: 44)
                     .foregroundStyle(Color.white.opacity(0.78))
-                    .background(Color.black.opacity(0.24), in: Circle())
-                    .overlay {
-                        Circle().stroke(FocusClockTheme.hairline, lineWidth: 0.8)
-                    }
             }
             .buttonStyle(.plain)
+            .focusGlass(in: Circle(), interactive: true)
             .accessibilityLabel(model.text.endFocus)
             .accessibilityIdentifier("end-focus")
 
@@ -119,11 +116,15 @@ struct FocusSessionView: View {
             .foregroundStyle(Color.white.opacity(0.62))
             .padding(.horizontal, 14)
             .frame(height: 40)
-            .background(Color.black.opacity(0.24), in: Capsule())
-            .overlay {
-                Capsule().stroke(FocusClockTheme.hairline, lineWidth: 0.8)
-            }
+            .focusGlass(in: Capsule(), tint: statusTint)
         }
+    }
+
+    private var statusTint: Color {
+        FocusProtectionPolicy.needsUserAction(
+            for: model.activeMode,
+            state: model.activeProtectionState
+        ) ? FocusClockTheme.coral.opacity(0.10) : FocusClockTheme.mint.opacity(0.10)
     }
 
     @ViewBuilder
@@ -150,11 +151,7 @@ struct FocusSessionView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .frame(maxWidth: 640, alignment: .leading)
-        .background(Color.black.opacity(0.30), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(FocusClockTheme.coral.opacity(0.30), lineWidth: 0.8)
-        }
+        .focusGlassCard(radius: 14, tint: FocusClockTheme.coral.opacity(0.14))
         .accessibilityIdentifier("protection-warning")
     }
 }
