@@ -1,38 +1,40 @@
 # Focus Clock
 
-An iPad-first focus timer built with SwiftUI and the iPadOS 26 Liquid Glass APIs.
+An iPad focus timer. Pick a length, turn the iPad sideways, and the clock stays on screen until the session ends.
 
-## Structure
+Requires iPadOS 26. Built with SwiftUI and the Liquid Glass APIs.
 
-- `Sources/FocusClockCore`: timer, settings, quote filtering, session persistence, and analytics.
-- `Sources/AppModule`: iPad UI, focus flow, history, analysis, settings, photo picker, and Apple Intelligence adapter.
-- `Tests/FocusClockCoreTests`: deterministic lifecycle, persistence, protection, duration, quote, and analytics tests.
-- `Tests/FocusClockUITests`: navigation, focus flow, settings, history detail/ranges, quote studio, custom duration, and visual-surface regression tests.
+## What it does
 
-## Product behavior
+- Sessions from 5 to 180 minutes, in five-minute steps.
+- Landscape-only screen with your own photo or Live Photo behind the clock.
+- Focus lock: leaving the session takes the close button plus a confirmation, and an interrupted session is restored on relaunch.
+- History by today, yesterday, week, month, year, or older, with a detail sheet per session.
+- Analysis: focus time per day, completion rate, mode comparison, deltas against the previous period, an activity heatmap, and a short AI summary.
+- Quote Studio: search the approved library, show where a quote came from, and draft a theme with Apple Intelligence.
 
-- Landscape-only iPad layout with SwiftUI wrappers around the iPadOS 26 Liquid Glass APIs.
-- Preset and custom focus durations from 5–180 minutes in five-minute steps.
-- In-app focus lock with X + confirmation, session recovery, Guided Access/System Focus status, and screen-awake preference.
-- Still-photo and Live Photo backgrounds. Active-session snapshots persist a Live Photo asset identifier for recovery.
-- History ranges: today, yesterday, week, month, year, and older, with per-session detail sheets.
-- Analysis includes focus-time bars, completion donut, mode comparison, previous-period deltas, activity heatmap, and AI guidance.
-- Quote Studio supports approved local search, provenance display, copy/edit, and Apple Intelligence theme drafts.
-
-## Verify
+## Build
 
 ```sh
-./Scripts/run-tests.sh
+open FocusClock.xcodeproj          # the iPad app target
+./Scripts/run-tests.sh             # core tests
 xcodebuild -scheme FocusClock -destination 'generic/platform=iOS Simulator' build
-xcodebuild -project FocusClock.xcodeproj -scheme FocusClock -destination 'generic/platform=iOS Simulator' test
 ```
 
-The simulator scheme currently covers 30 Core tests and 30 UI tests. The visual regression test stores named screenshots for the dashboard, History, Analysis, Settings, Quote Studio, Background picker, System protection guide, protection preflight, focus session, and termination confirmation in the Xcode result bundle.
+For a device, sign in to Xcode Accounts, turn on automatic signing for `com.derek.FocusClock`, and run the scheme on the connected iPad.
 
-Open `FocusClock.xcodeproj` for the installable iPad App target. The SwiftPM package remains the fast core-test entry point; the Xcode project owns app signing, resources, and device deployment. For a physical iPad, sign in to Xcode Accounts, enable automatic signing for `com.derek.FocusClock`, and then run the `FocusClock` scheme on the connected device.
+## Layout
 
-The app keeps the display awake while a session is active when that preference is enabled. iPadOS does not allow an ordinary app to force-lock the device or globally suppress system notifications; the current focus screen is an in-app constrained mode, and those system capabilities remain separate entitlement/API work.
+- `Sources/FocusClockCore` — timer, settings, quotes, persistence, analytics.
+- `Sources/AppModule` — the iPad screens and the Apple Intelligence adapter.
+- `Tests/FocusClockCoreTests` — lifecycle, persistence, duration, quote and analytics tests.
+- `Tests/FocusClockUITests` — navigation, focus flow, history, settings and quote studio, plus a visual regression test that saves screenshots into the result bundle.
 
-Quote candidates are filtered for approval, provenance, safety, one-line format, links, and length before use. The current search is local to the approved library; Apple Intelligence theme output is an editable draft and is never marked approved automatically. Live web search requires a server-side retrieval and source-verification service; credentials must not be embedded in the iPad client.
+## Notes
 
-An optional server endpoint can be provided as `QUOTE_SEARCH_ENDPOINT`. It receives `q` and `language` query parameters and returns `{ "quotes": [QuoteCandidate] }`; the client filters that response again before display. The endpoint is intentionally unset in the checked-in app.
+- iPadOS doesn't let an ordinary app force-lock the device or silence system notifications, so focus lock is an in-app mode. Guided Access and System Focus stay separate.
+- Quote search is local by default. Setting `QUOTE_SEARCH_ENDPOINT` points it at your own service, which receives `q` and `language` and returns `{ "quotes": [...] }`. Results are filtered again on the device before display. Apple Intelligence drafts are never auto-approved.
+
+## License
+
+MIT
