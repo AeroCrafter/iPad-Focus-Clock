@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the timer, persistence and session history
+        run: ./Scripts/run-tests.sh
+      - name: Build the iPad app without signing
+        run: |
+          xcodebuild -quiet -project FocusClock.xcodeproj -scheme FocusClock \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/FocusClock" CODE_SIGNING_ALLOWED=NO build
