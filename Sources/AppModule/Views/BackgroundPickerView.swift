@@ -195,11 +195,11 @@ private struct LivePhotoPicker: UIViewControllerRepresentable {
         }
 
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+            let callback = self.callback
             guard let provider = results.first?.itemProvider else {
                 Task { @MainActor in callback.dismiss() }
                 return
             }
-            let callback = callback
             guard let assetIdentifier = results.first?.assetIdentifier else {
                 Task { @MainActor in
                     callback.onFailure()
